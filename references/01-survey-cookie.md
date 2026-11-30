@@ -18,8 +18,7 @@ cookie（含 HttpOnly 的 `JSESSIONID`/`SURVEY_TOKEN`）。
 
 - **优点**：免独立 profile、免首次手动登录，直接复用用户已有的登录态。
 - **前提**：① 本机装了 Node（`node -v`，需 22+，原生 WebSocket）；② 日常浏览器以远程调试模式运行
-  （地址栏进 `chrome://inspect` 或 `edge://inspect`，开启 "Discover network targets" / 用
-  `--remote-debugging-port=9222` 启动）。
+  （用 `--remote-debugging-port=9222` 启动受支持的浏览器配置；`chrome://inspect` / `edge://inspect` 的 "Discover network targets" 仅用于发现调试目标，不会开启当前浏览器的调试服务）。
 - **多浏览器**：运行中途检测到多个可用浏览器且未设偏好时**不打断流程**，直接回退路径 2；
   可先做一次性设置（见下）固定浏览器后即可启用。
 
@@ -106,5 +105,5 @@ python {SKILL_DIR}/scripts/refresh_cookie.py --platform cn --browser chrome
 | 每次都要重新输入账号密码 | 检查 `scripts/.browser_profile/` 是否存在且包含 `Default/` 目录；profile 被误删时需重新登录一次 |
 | SSO 「确认登录」页未自动点击 | 网络慢导致页面未加载完成；脚本会持续等待，可继续手动点击；或 SSO 页面 DOM 结构变更需更新选择器 |
 | Playwright 报错 "Executable doesn't exist" | 执行 `playwright install chromium` 或 `playwright install msedge` |
-| CDP `cookie-cdp --list` 返回空列表 | 浏览器没开远程调试（进 `edge://inspect` 开启，或用 `--remote-debugging-port=9222` 启动）；或该端口被别的进程占用（脚本已用 `/json/version` 校验，非真 DevTools 端点会被过滤）；或未装 Node。无需强推，回退 Playwright 即可 |
+| CDP `cookie-cdp --list` 返回空列表 | 浏览器未启动远程调试服务（需以受支持的远程调试参数启动，inspect 页的发现开关不会开启服务）；或该端口被别的进程占用（脚本已用 `/json/version` 校验，非真 DevTools 端点会被过滤）；或未装 Node。无需强推，回退 Playwright 即可 |
 | CDP 返回 `no_login` | 浏览器已连上但没登录问卷平台；先在该浏览器手动登录一次问卷后台再重试，或直接走 Playwright |

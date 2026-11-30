@@ -37,6 +37,31 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(route(['summary'], False), 'assemble_summaries')
         with self.assertRaises(ValueError):route(['unknown'], False)
 
+    def test_summary_job_paths_relative_to_job(self):
+        import json
+        import tempfile
+        from survey_excel import read_job
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            path = root / 'job.json'
+            path.write_text(json.dumps({'config': {'metrics': []},
+                'summary_inputs': [{'path': 'summary.xlsx'}], 'output': 'result.xlsx'}), encoding='utf-8')
+            job = read_job(path)
+            self.assertEqual(job['summary_inputs'][0]['path'], str(root / 'summary.xlsx'))
+            self.assertEqual(job['output'], str(root / 'result.xlsx'))
+
+    def test_unknown_sheet_is_not_silently_ignored(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'mixed.xlsx'
+            with pd.ExcelWriter(path) as writer:
+                pd.DataFrame({'序号': [1], 'Q1.满意度': [5]}).to_excel(writer, sheet_name='raw', index=False)
+                pd.DataFrame({'未知': ['待确认']}).to_excel(writer, sheet_name='unknown', index=False)
+            material = self.api().inspect_material(path)
+            self.assertIn('unknown', material['kinds'])
+            with self.assertRaises(ValueError):
+                self.api().choose_flow(material['kinds'], False)
+
     def test_summary_missing_denominator_not_invented(self):
         merge = self.api().validate_summary_record
         self.assertEqual(merge({'kind':'mean','value':4.1,'n':None})['n'], None)

@@ -13,7 +13,7 @@ class PackagingTests(unittest.TestCase):
     def test_fixed_trigger_routed_before_generic_analysis(self):
         skill = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('固定触发词 **「月度汇总 Excel」**', skill)
-        self.assertIn('references/19-excel-workflow.md', skill)
+        self.assertIn('references/07-excel-workflow.md', skill)
         self.assertLess(skill.index('## 优先路由'), skill.index('## 数据来源路由'))
 
     def test_standalone_archive_cli_and_no_secrets(self):

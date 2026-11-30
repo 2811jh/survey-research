@@ -806,12 +806,6 @@ def export_text_report(results: list, output_path: str,
     if not results:
         return {"error": "results 不能为空"}
 
-    if os.path.exists(output_path):
-        try:
-            os.remove(output_path)
-        except PermissionError:
-            raise PermissionError(f"请关闭正在使用的文件：{output_path}")
-
     # 如果需要自动标注，预加载原始数据
     source_df = None
     if file_path and os.path.exists(file_path):
@@ -873,7 +867,7 @@ def export_text_report(results: list, output_path: str,
                             break
 
                 if matched_col:
-                    extract_result = clean_column_texts(source_df, matched_col)
+                    extract_result = clean_column_texts(source_df, matched_col, sample_n=0)
                     if "error" not in extract_result:
                         all_texts = extract_result.get("texts", [])
                         if all_texts:

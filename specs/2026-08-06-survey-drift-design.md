@@ -36,7 +36,7 @@ MC（游戏）持续回流问卷每天/每周都在收数据。目前 survey-res
 | 文件路径 | 类型 | 说明 |
 |---------|------|------|
 | `scripts/survey_drift.py` | 新建 | 核心脚本，两子命令 `analyze` / `export` |
-| `references/18-drift-workflow.md` | 新建 | 时间异动诊断工作流 reference |
+| `references/06-drift-workflow.md` | 新建 | 时间异动诊断工作流 reference |
 | `SKILL.md` | 改动 | 新增"阶段 6：时间异动诊断（按需）"触发条件 + 跳转；后续操作提示补充相关项 |
 
 ---
@@ -246,7 +246,7 @@ python survey_drift.py export \
 
 ## 8. 集成到 skill
 
-### 8.1 `references/18-drift-workflow.md`（新建）
+### 8.1 `references/06-drift-workflow.md`（新建）
 含：触发条件、两步 CLI 命令、granularity 选择、findings/conclusions JSON 格式、Agent 写结论的规范（只写定性、异动题重点写方向幅度、low_n 提示）、Excel 结构说明、错误/need_input 处理、后续操作提示。
 
 ### 8.2 `SKILL.md` 更新
@@ -259,7 +259,7 @@ python survey_drift.py export \
 诊断满意度/NPS/单选/多选的异动（如"按周诊断这份回流数据的变化"、
 "逐题对比各月满意度和NPS有没有显著变化"）。
 
-→ **读取 `references/18-drift-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/06-drift-workflow.md` 获取完整执行步骤。**
 ```
 
 同时把 `survey_drift.py` 加入"脚本路径"清单，"后续操作提示"分析方面补一条"做时间异动诊断（按周/月/天对比满意度/NPS/单选/多选并定位显著变化）"。

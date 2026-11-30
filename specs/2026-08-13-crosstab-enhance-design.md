@@ -21,7 +21,7 @@
 |----|------|---------|
 | 脚本 | `scripts/crosstab.py` | 核心：显著性检验、得分分析改造、文件命名、auto 模式 |
 | 脚本 | `scripts/load_and_classify.py` | 新增 `identify_demographic_cols` 人口学题识别 |
-| 文档 | `references/12-crosstab-workflow.md` | 更新多分组/自动识别/显著性说明 |
+| 文档 | `references/04-crosstab-workflow.md` | 更新多分组/自动识别/显著性说明 |
 | 文档 | `SKILL.md` | 阶段 3 描述补自动识别触发语 |
 | 测试 | `tests/test_crosstab_generalize.py` | 新建，覆盖新能力 |
 
@@ -45,7 +45,7 @@
 
 ### 4.2 保障措施
 
-1. **文档明确化**：`12-crosstab-workflow.md` 补充多分组示例，明确「传多个列即并列展开，各自带总计」。
+1. **文档明确化**：`04-crosstab-workflow.md` 补充多分组示例，明确「传多个列即并列展开，各自带总计」。
 2. **回归测试**：新增测试验证多分组场景（性别+年龄+职业）输出结构正确——每个分组维度都有总计列，列展开顺序正确。
 3. **stdout JSON 补字段**：在 `_generate_output_json` 返回里加 `col_dimensions` 字段，列出各分组维度及其总计列标签，便于 AI 和下游理解结构。
 
@@ -175,7 +175,7 @@ if col_questions == ["auto"]:
 
 AI 拿到候选后做 LLM 语义判断（考虑题型/选项数/业务场景），用 `ask_user_question` 让用户多选，再把选中的列名传回 `--col_questions` 重跑。
 
-### 6.3 AI 判断逻辑（写入 12-crosstab-workflow.md）
+### 6.3 AI 判断逻辑（写入 04-crosstab-workflow.md）
 
 脚本只做关键词匹配返回候选，**LLM 语义判断由 AI 在 SKILL.md 层做**：
 - 候选清单 + 各列的选项数 + 选项文本（从 `load_and_classify` 的 single_choice 推断）
@@ -426,7 +426,7 @@ Q4.继续游玩意愿 - 样本量             | 1495    |   695    |   800    | 
    - 新增 `calc_heatmap_data` + `_format_heatmap_sheet`（第 4 Sheet 差异热力图，渐变着色+分块）
    - `_apply_diff_heatmap` → `_apply_significance_heatmap`（vs 总计列着色 + DataBar 叠加）
    - `_format_score_sheet_v2` 更新（均分行+样本量行区分样式 + 均分 DataBar）
-4. **文档**：`12-crosstab-workflow.md` + `SKILL.md`
+4. **文档**：`04-crosstab-workflow.md` + `SKILL.md`
 5. **测试**：`tests/test_crosstab_generalize.py`
 
 ---

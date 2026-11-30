@@ -73,9 +73,6 @@ python {SKILL_DIR}/scripts/text_extract.py \
 ...
 ```
 
-> 📖 **参考** `references/01-thematic-analysis.md`：按六步流程归纳主题。
-> 📖 **参考** `references/02-affinity-mapping.md`：不要预设分类，让维度从数据中自然涌现；保留异常点不要强行归类。
-
 ### 4. 标签合并与维度聚合（你来做）
 
 编码完成后，审视所有涌现的标签：
@@ -96,8 +93,6 @@ python {SKILL_DIR}/scripts/text_extract.py \
 > 数字，并把结论组织成「结论先行 + ①②③分点（按占比降序）+ 总样本量 N」的可视化版式，
 > "其他/未归类"固定排在最后一行。你只负责写定性判断（作为"结论先行"那句话），
 > 数字与分点排序全部交给脚本，避免结论数字与表格互相矛盾。
-
-> 📖 **参考** `references/04-interview-analysis.md`：识别回答中的"强度信号"（情感语言、反复提及、变通方法），高强度回答应在维度示例中优先展示。
 
 ### 6. 导出文本分析 Excel
 
@@ -169,7 +164,9 @@ results JSON 格式：
 
 ## 全量文本分析
 
-如果用户后续要求全量分析，则以 `--sample_n 0` 重新调用 text_export.py：
+如果用户要求全量逐条分析，先以 `text_extract.py --sample_n 0` 提取全部有效回答，再逐条编码并将全部结果写入 `details` 后导出。仅修改导出参数不会扩充已有的抽样 details。
+
+只有明确采用关键词自动标注时，才提供不含 details 的结果配置，并执行：
 
 ```bash
 python {SKILL_DIR}/scripts/text_export.py \
@@ -181,10 +178,8 @@ python {SKILL_DIR}/scripts/text_export.py \
 
 这会对全量文本进行关键词规则标注，并重新统计维度 count/percentage。
 
-> ⚠️ **全量标注局限性**：规则标注基于关键词匹配，覆盖率通常低于 AI 编码（约 40-60% 的文本可被自动标注，
-> 其余标为"其他"）。为提高覆盖率，在 results JSON 的 examples 中尽可能多提供典型原声（6-10 条），
-> 这些原声中的关键词会被自动提取作为匹配规则。
+> 关键词标注是规则匹配，不等同于 AI 全量逐条编码；覆盖率需根据实际结果统计，不能预先承诺。保留 `keyword_fallback_used` 标记并披露方法。已有 details 时脚本优先使用 details，不执行关键词兜底。
 
 ---
 
-完成后跳转到 `references/17-md-report-workflow.md` 生成综合报告。
+完成后跳转到 `references/08-md-report-workflow.md` 生成综合报告。

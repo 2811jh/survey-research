@@ -48,7 +48,7 @@ def inspect_material(path):
     else:
         raise ValueError('材料只支持CSV/XLSX')
     sheets = [{'sheet': name, 'kind': classify_frame(frame), 'sampled_rows': len(frame)} for name, frame in frames.items()]
-    kinds = sorted({s['kind'] for s in sheets if s['kind'] != 'unknown'})
+    kinds = sorted({s['kind'] for s in sheets})
     return {'path': str(path), 'kinds': kinds or ['unknown'], 'sheets': sheets}
 
 

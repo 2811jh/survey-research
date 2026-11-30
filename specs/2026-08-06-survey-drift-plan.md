@@ -21,7 +21,7 @@
 | `scripts/survey_drift.py`（新建） | 核心：加载/分桶/取数/检验/组装 findings/导出 Excel/CLI |
 | `scripts/requirements.txt`（改动） | 新增 `scipy>=1.10.0` |
 | `tests/test_survey_drift.py`（新建） | 纯函数与端到端 smoke 测试 |
-| `references/18-drift-workflow.md`（新建） | 工作流 reference |
+| `references/06-drift-workflow.md`（新建） | 工作流 reference |
 | `SKILL.md`（改动） | 阶段6触发条件 + 脚本清单 + 后续操作提示 |
 
 **贯穿全计划的函数签名契约**（各任务必须一致）：
@@ -1072,10 +1072,10 @@ Expected: PASS
 ## Task 8: reference 文档 + SKILL.md 集成
 
 **Files:**
-- Create: `references/18-drift-workflow.md`
+- Create: `references/06-drift-workflow.md`
 - Modify: `SKILL.md`
 
-- [ ] **Step 1: 创建 `references/18-drift-workflow.md`**
+- [ ] **Step 1: 创建 `references/06-drift-workflow.md`**
 
 内容包含以下小节（完整写出，非占位）：
 1. **何时读取本文档 / 触发条件**（"按周/月/天诊断回流异动"等，见 spec 第9节触发词）
@@ -1114,7 +1114,7 @@ pip install pandas numpy scipy openpyxl requests
 诊断满意度/NPS/单选/多选的异动（如"按周诊断这份回流数据的变化"、
 "逐题对比各月满意度和NPS有没有显著变化"、"回流数据有没有异常波动"）。
 
-→ **读取 `references/18-drift-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/06-drift-workflow.md` 获取完整执行步骤。**
 ```
 
 - [ ] **Step 5: 修改 `SKILL.md` — 后续操作提示 + 方法文档表**
@@ -1125,7 +1125,7 @@ pip install pandas numpy scipy openpyxl requests
 ```
 并在"分析方法参考文档"表格追加一行：
 ```
-| `references/18-drift-workflow.md` | 单份回流问卷按时间分桶的异动诊断流程（阶段 6） |
+| `references/06-drift-workflow.md` | 单份回流问卷按时间分桶的异动诊断流程（阶段 6） |
 ```
 
 - [ ] **Step 6: Checkpoint** — 人工检查 SKILL.md 渲染正常、无破坏既有结构。

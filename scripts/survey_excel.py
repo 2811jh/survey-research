@@ -18,7 +18,7 @@ def read_job(path):
         return str(p if p.is_absolute() else path.parent / p)
     if isinstance(job['config'], str):
         job['config'] = json.loads(Path(resolve(job['config'])).read_text(encoding='utf-8-sig'))
-    for item in job['inputs']:
+    for item in job.get('inputs', []) + job.get('summary_inputs', []):
         item['path'] = resolve(item['path'])
     job['output'] = resolve(job['output'])
     if job.get('template'):

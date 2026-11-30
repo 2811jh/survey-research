@@ -18,7 +18,7 @@
 |------|------|------|
 | `scripts/load_and_classify.py` | 列分类 + 人口学识别 | 新增 `identify_demographic_cols` |
 | `scripts/crosstab.py` | 交叉分析主脚本 | 核心逻辑 + 可视化大改 |
-| `references/12-crosstab-workflow.md` | 工作流文档 | 更新 |
+| `references/04-crosstab-workflow.md` | 工作流文档 | 更新 |
 | `SKILL.md` | 主入口 | 阶段 3 描述补 auto |
 | `tests/test_crosstab_generalize.py` | 新能力测试 | 新建 |
 
@@ -1053,11 +1053,11 @@ cd c:/Users/lijinghui03/.agents/skills/survey-research && git add scripts/crosst
 ## Task 10: 文档更新 + 回归测试
 
 **Files:**
-- Modify: `references/12-crosstab-workflow.md`
+- Modify: `references/04-crosstab-workflow.md`
 - Modify: `SKILL.md`
 - Test: `tests/test_crosstab_generalize.py` (端到端回归)
 
-- [ ] **Step 1: 更新 12-crosstab-workflow.md**
+- [ ] **Step 1: 更新 04-crosstab-workflow.md**
 
 补充：
 1. 多分组示例：`--col_questions '["Q33.性别", "Q34.年龄", "Q35.职业"]'` 并列展开
@@ -1089,7 +1089,7 @@ Expected: 全部 passed（含 drift 原有 44 + crosstab 新增）。
 - [ ] **Step 5: Commit**
 
 ```bash
-cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/12-crosstab-workflow.md SKILL.md && git commit -m "docs(crosstab): update workflow doc and SKILL.md for auto mode, significance, 4-sheet structure"
+cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/04-crosstab-workflow.md SKILL.md && git commit -m "docs(crosstab): update workflow doc and SKILL.md for auto mode, significance, 4-sheet structure"
 ```
 
 ---

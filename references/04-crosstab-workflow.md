@@ -107,11 +107,9 @@ python {SKILL_DIR}/scripts/crosstab.py \
 | 📊 差异热力图 | delta_pp 渐变热力图（vs 各维度总计） | red-700 |
 | ⚠️ 显著性检验 | 显著性标记（↑/↓ + delta_pp + p 值）+ 热力着色 + 底部检验方式说明 | amber-100 |
 
-> 📖 **参考** `references/05-survey-interpretation.md`：差异判断需结合样本量——小样本（< 100）时 5pp 差异不一定显著；NPS 分差 < 5 分通常为噪音；李克特量表不要只看均值差，需看分布变化。
-
 ### 5. 生成报告
 
-分析完 JSON 后，跳转到 `references/17-md-report-workflow.md` 生成 Markdown 报告。
+分析完 JSON 后，跳转到 `references/08-md-report-workflow.md` 生成 Markdown 报告。
 
 ### 6. 显著性检验（vs 分组维度总计）
 

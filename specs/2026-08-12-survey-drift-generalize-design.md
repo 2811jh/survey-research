@@ -16,9 +16,9 @@
 | 层 | 文件 | 改动类型 |
 |----|------|---------|
 | SKILL.md | 阶段 6 标题、description 触发语、路由 B 末尾衔接说明 | 编辑 |
-| references/18-drift-workflow.md | 全篇中性化 + 入口衔接 + 粒度扩展 + `--bucket_col` 分桶模式 + 时间列自动检测 | 大改 |
-| references/09-survey-download.md | 文末加「后续操作」 | 小改 |
-| references/10-survey-clean.md | 文末加「后续操作」 | 小改 |
+| references/06-drift-workflow.md | 全篇中性化 + 入口衔接 + 粒度扩展 + `--bucket_col` 分桶模式 + 时间列自动检测 | 大改 |
+| references/02-survey-download.md | 文末加「后续操作」 | 小改 |
+| references/03-survey-clean.md | 文末加「后续操作」 | 小改 |
 | scripts/survey_drift.py | 输出名中性化 + 时间列自动检测 + `--bucket_col` 分桶 + `--granularity quarter` + `--custom_ranges` | 中改 |
 
 ## 3. 范围外（YAGNI）
@@ -112,9 +112,9 @@ pa.add_argument("--time_col", default=None)  # 默认 None 触发自动检测
 |---|------|------|------|
 | 1 | SKILL.md 路由 B 末尾 | 「下载成功后自动进入阶段 1」 | 只提阶段 1，不提阶段 6 |
 | 2 | SKILL.md 阶段 6 触发条件 | 列触发语 | 没说可承接下载/清洗产物 |
-| 3 | 09-survey-download.md | 文末只讲大文件处理 | 没后续操作指引 |
-| 4 | 10-survey-clean.md | 文末只讲智能识别逻辑 | 没后续操作指引 |
-| 5 | 18-drift-workflow.md 前置 | 「输入为含时间列的量化原始 CSV」 | 没说 CSV 从哪来 |
+| 3 | 02-survey-download.md | 文末只讲大文件处理 | 没后续操作指引 |
+| 4 | 03-survey-clean.md | 文末只讲智能识别逻辑 | 没后续操作指引 |
+| 5 | 06-drift-workflow.md 前置 | 「输入为含时间列的量化原始 CSV」 | 没说 CSV 从哪来 |
 
 ### 6.2 衔接改动
 
@@ -136,17 +136,17 @@ pa.add_argument("--time_col", default=None)  # 默认 None 触发自动检测
 用 `quantified_data` 路径作为输入。
 ```
 
-**改动 3：09-survey-download.md / 10-survey-clean.md 文末各加「后续操作」小节**
+**改动 3：02-survey-download.md / 03-survey-clean.md 文末各加「后续操作」小节**
 
 ```markdown
 ## 后续操作
 
-- 做异动诊断（按周/月/天/季度/列分桶对比各题异动）→ 读取 `18-drift-workflow.md`，
+- 做异动诊断（按周/月/天/季度/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用下载的 `files.quantified_data` 文件路径作为 `survey_drift.py analyze --file_path` 输入
 - 做基础统计 / 交叉分析 / 文本分析 → 回到 SKILL.md 主流程
 ```
 
-**改动 4：18-drift-workflow.md 前置改为明确三入口**
+**改动 4：06-drift-workflow.md 前置改为明确三入口**
 
 ```markdown
 ## 前置
@@ -161,7 +161,7 @@ pa.add_argument("--time_col", default=None)  # 默认 None 触发自动检测
 - `value_labels.json` 放在数据同目录即可被自动加载，适合 MC 月度等场景复用
 ```
 
-### 6.3 衔接规则（写入 18-drift-workflow.md）
+### 6.3 衔接规则（写入 06-drift-workflow.md）
 
 1. **承接下载产物**：09 返回 JSON 的 `files.quantified_data` 路径直接传给 `--file_path`
 2. **承接清洗产物**：10+09 流程产出的 `quantified_data` 同样可用，分桶基于清洗后数据
@@ -180,8 +180,8 @@ pa.add_argument("--time_col", default=None)  # 默认 None 触发自动检测
 | `survey_drift.py:1134` time_col | 默认 `结束答题时间` | 默认 `None`，触发自动检测 |
 | SKILL.md 阶段 6 标题 | 「时间异动诊断」 | 「异动诊断」 |
 | SKILL.md description 触发语 | 偏回流 | 覆盖满意度/NPS/活动对比/版本对比/渠道对比等 |
-| 18-drift-workflow.md 标题 | 「时间异动诊断工作流程（阶段 6）」 | 「问卷异动诊断工作流程（阶段 6）」 |
-| 18-drift-workflow.md 触发条件 | 偏回流 | 覆盖通用时序对比场景 |
+| 06-drift-workflow.md 标题 | 「时间异动诊断工作流程（阶段 6）」 | 「问卷异动诊断工作流程（阶段 6）」 |
+| 06-drift-workflow.md 触发条件 | 偏回流 | 覆盖通用时序对比场景 |
 
 ### SKILL.md description 新增触发语
 
@@ -289,8 +289,8 @@ pa.add_argument("--time_col", default=None)  # 默认 None 触发自动检测
 ## 12. 实施顺序
 
 1. **scripts/survey_drift.py**：输出名中性化、time_col 默认改 None、新增 `detect_time_col`、新增 `--bucket_col`/`--bucket_order`、新增 `--granularity quarter`/`custom_ranges`、findings JSON 扩展字段
-2. **references/18-drift-workflow.md**：全篇中性化、前置改三入口、新增模式 B 文档、新增粒度文档
-3. **references/09-survey-download.md / 10-survey-clean.md**：文末加「后续操作」
+2. **references/06-drift-workflow.md**：全篇中性化、前置改三入口、新增模式 B 文档、新增粒度文档
+3. **references/02-survey-download.md / 03-survey-clean.md**：文末加「后续操作」
 4. **SKILL.md**：阶段 6 标题中性化、前置加三入口说明、路由 B 末尾加分支提示、description 扩展触发语
 5. **回归测试**：用现有回流数据验证向后兼容
 

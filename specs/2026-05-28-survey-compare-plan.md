@@ -15,7 +15,7 @@
 | 操作 | 路径 |
 |------|------|
 | **新建** | `scripts/survey_compare.py` |
-| **新建** | `references/16-compare-workflow.md` |
+| **新建** | `references/09-compare-workflow.md` |
 | **修改** | `README.md`（skill 入口文档，追加多期对比触发条件） |
 
 > skill 路径前缀：`C:\Users\lijinghui03\.agents\skills\survey-research\`
@@ -969,10 +969,10 @@ git commit -m "test: survey_compare - end-to-end validation with real data"
 ## Task 8：沉淀进 skill（reference + SKILL.md 更新）
 
 **Files:**
-- Create: `references/16-compare-workflow.md`
+- Create: `references/09-compare-workflow.md`
 - Modify: `README.md`（skill 文档入口）
 
-- [ ] **Step 8.1：创建 `references/16-compare-workflow.md`**
+- [ ] **Step 8.1：创建 `references/09-compare-workflow.md`**
 
 ```markdown
 # 多期问卷对比分析工作流程（阶段 6）
@@ -1056,7 +1056,7 @@ python {SKILL_DIR}/scripts/survey_compare.py \
 ```
 ```
 
-（将上述内容写入 `references/16-compare-workflow.md` 文件，注意去掉多余的代码块嵌套）
+（将上述内容写入 `references/09-compare-workflow.md` 文件，注意去掉多余的代码块嵌套）
 
 - [ ] **Step 8.2：更新 `README.md`，在工作流部分新增多期对比触发条件**
 
@@ -1067,14 +1067,14 @@ python {SKILL_DIR}/scripts/survey_compare.py \
 
 **触发条件**：用户有两期或以上问卷数据，想对比趋势/变化（如"两个赛季对比"、"这月和上月差异"）。
 
-→ **读取 `references/16-compare-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/09-compare-workflow.md` 获取完整执行步骤。**
 ```
 
 - [ ] **Step 8.3：最终 Commit**
 
 ```bash
 cd C:\Users\lijinghui03\.agents\skills\survey-research
-git add scripts/survey_compare.py references/16-compare-workflow.md README.md
+git add scripts/survey_compare.py references/09-compare-workflow.md README.md
 git commit -m "feat: add survey_compare tool + reference doc + skill integration"
 ```
 

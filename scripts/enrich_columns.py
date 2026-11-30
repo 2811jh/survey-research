@@ -150,9 +150,13 @@ def enrich(
             w_counts = w_series[w_series != ''].value_counts().to_dict()
             week_counts[date_col] = w_counts
 
-    # 倒序插入，保证前面插入不影响后面位置
-    for pos, col_name, series in sorted(inserts, key=lambda x: x[0], reverse=True):
-        df.insert(pos, col_name, series)
+    # 按原日期列定位，分别插入周/月，避免末列越界和多列错位。
+    for date_col in date_cols:
+        pos = df.columns.get_loc(date_col) + 1
+        for _, col_name, series in inserts:
+            if col_name in (f'{date_col}_周', f'{date_col}_月'):
+                df.insert(pos, col_name, series)
+                pos += 1
 
     # ── 输出路径 ──────────────────────────────────────────────────────────
     if output is None:

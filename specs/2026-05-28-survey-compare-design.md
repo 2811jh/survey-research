@@ -22,7 +22,7 @@
 | 文件路径 | 说明 |
 |---------|------|
 | `scripts/survey_compare.py` | 核心对比脚本（新建） |
-| `references/16-compare-workflow.md` | 对比分析工作流 reference（新建） |
+| `references/09-compare-workflow.md` | 对比分析工作流 reference（新建） |
 | `README.md` 或 `SKILL.md` | 新增"多期对比"触发条件和调用示例（更新） |
 
 ---
@@ -190,7 +190,7 @@ python survey_compare.py \
 
 ## 7. 集成到 skill
 
-### `references/16-compare-workflow.md`（新建）
+### `references/09-compare-workflow.md`（新建）
 
 触发条件、CLI 参数说明、compare_map.json 格式、输出说明、后续操作提示。
 
@@ -201,7 +201,7 @@ python survey_compare.py \
 
 **触发条件**：用户有两期或以上问卷数据，想对比趋势变化。
 
-→ **读取 `references/16-compare-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/09-compare-workflow.md` 获取完整执行步骤。**
 ```
 
 ---

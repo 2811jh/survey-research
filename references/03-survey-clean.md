@@ -83,7 +83,7 @@ python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --dry-run
 python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --traps 7,9,10,11
 ```
 
-**清洗+下载**（确认后直接下载，具体下载参数详见 `09-survey-download.md`）：
+**清洗+下载**（确认后直接下载，具体下载参数详见 `02-survey-download.md`）：
 ```bash
 python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --clean --traps 7,9,10,11 --output_dir "目录"
 ```
@@ -100,7 +100,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --clean --t
 
 清洗 + 下载完成后可衔接的分析流程：
 
-- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `18-drift-workflow.md`，
+- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用清洗后下载返回 JSON 中 `files.quantified_data` 的文件路径作为 `survey_drift.py analyze --file_path` 的输入。
   分桶基于清洗后数据，排除无效作答的影响。
 - **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程。

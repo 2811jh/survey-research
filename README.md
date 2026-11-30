@@ -68,7 +68,7 @@ cd ~/.claude/skills/survey-research && git pull
 
 ## � 环境要求
 
-- **Python 3.8+**（用于执行分析脚本）
+- **Python 3.10+**（脚本使用 `str | None` 等类型语法）
 - **Python 依赖**：`pandas`、`numpy`、`scipy`、`openpyxl`、`requests`（Word 报告额外需要 `python-docx`）
 
 ```bash
@@ -94,11 +94,11 @@ pip install pandas numpy scipy openpyxl requests python-docx
 
 AI 就会自动完成 **全部流程**：
 
-> 📂 加载数据 → 🏷️ 智能识别题型 → 📊 基础统计 → 🔀 交叉分组对比 → 📝 300条文本抽样编码 → 🧩 主题维度聚合 → 📋 撰写洞察报告 → 📁 导出全套 Excel + Markdown
+> 📂 加载数据 → 🏷️ 智能识别题型 → 📊 基础统计 → 🔀 交叉分组对比 → 📝 1000条文本抽样编码 → 🧩 主题维度聚合 → 📋 撰写洞察报告 → 📁 导出全套 Excel + Markdown
 > 
 > 需要时间序列对比时还能：📅 异动诊断（按周/月/天/季度/自定义区间/列分桶对比各题异动）
 
-**你只说一句话，工具跑完核心五个阶段（+异动诊断按需）。中间不打断、不追问、不需要你操心任何参数。**
+**按你的请求执行对应阶段；分析范围不明确、字段映射有歧义或需要配置清洗时，会先确认。**
 
 ---
 
@@ -110,7 +110,7 @@ AI 就会自动完成 **全部流程**：
 |---------|------|
 | 基础统计：手动建频率表 → **2小时** | 一键生成 → **30秒** |
 | 交叉分析：SPSS 配置+逐题对比 → **半天** | 自然语言指定分组 → **2分钟** |
-| 文本编码：逐条读+贴标签+归类 → **1~2天** | AI 抽样300条归纳式编码 → **5分钟** |
+| 文本编码：逐条读+贴标签+归类 → **1~2天** | AI 抽样1000条归纳式编码 → **5分钟** |
 | 整合报告：拼数据+写结论+排版 → **半天** | 自动生成含策略建议的完整报告 → **1分钟** |
 
 以前要两个工作日才能交付的分析报告，现在 **一杯咖啡的时间就出来了**。
@@ -133,10 +133,10 @@ AI 就会自动完成 **全部流程**：
 
 市面上大多数工具做文本分析，要么生成词云，要么预设几个分类往里塞。**这个工具用的是正经的归纳式编码方法（扎根理论）：**
 
-1. 随机抽样 300 条有效文本
+1. 随机抽样 1000 条有效文本
 2. **逐条阅读、逐条打标**——不预设任何框架
 3. 让主题维度**从数据中自然涌现**
-4. 合并同义标签，聚合为 4-8 个核心维度
+4. 合并同义标签，主题数量按原文证据与语义边界确定
 5. 统计占比，选取代表性原声
 
 **先看数据再分类，不是先分类再塞数据。** 这是研究方法论上的根本区别。
@@ -211,24 +211,17 @@ survey-research/
 │   ├── _styles.py             # Excel 样式工具
 │   ├── config.json            # 平台配置（自动生成，含 cookie，已 gitignore）
 │   └── requirements.txt       # Python 依赖
-└── references/           # 方法论参考文档
+└── references/           # 工作流程参考文档
     ├── 00-index.md            # 索引与导航
-    ├── 01-thematic-analysis.md    # 主题分析六步法
-    ├── 02-affinity-mapping.md     # 亲和图法
-    ├── 03-triangulation.md        # 三角验证
-    ├── 04-interview-analysis.md   # 定性分析框架
-    ├── 05-survey-interpretation.md # 定量数据解读
-    ├── 06-qual-quant-integration.md # 定性定量融合
-    ├── 07-persona-development.md   # 用户画像
-    ├── 08-opportunity-sizing.md    # 机会规模量化
-    ├── 09-survey-download.md      # 问卷下载操作指南
-    ├── 10-survey-clean.md         # 问卷数据清洗规则
-    ├── 11-survey-cookie.md        # Cookie 处理与自动刷新
-    ├── 12-crosstab-workflow.md    # 交叉分析完整执行步骤
-    ├── 13-text-analysis-workflow.md  # 文本分析完整执行步骤
-    ├── 16-compare-workflow.md     # 多期对比分析流程
-    ├── 17-md-report-workflow.md   # 产品需求驱动的 Markdown 报告流程（默认报告流程）
-    └── 18-drift-workflow.md       # 问卷异动诊断流程：时间分桶（周/月/天/季度/自定义区间）+ 列分桶对比
+    ├── 01-survey-cookie.md        # Cookie 处理与自动刷新
+    ├── 02-survey-download.md      # 问卷下载操作指南
+    ├── 03-survey-clean.md         # 问卷数据清洗规则
+    ├── 04-crosstab-workflow.md    # 交叉分析完整执行步骤
+    ├── 05-text-analysis-workflow.md  # 文本分析完整执行步骤
+    ├── 06-drift-workflow.md       # 时间/列分桶异动诊断
+    ├── 07-excel-workflow.md       # 月度汇总 Excel 构建与校验
+    ├── 08-md-report-workflow.md   # 产品需求驱动的 Markdown 报告流程（默认报告流程）
+    └── 09-compare-workflow.md     # 多期对比规划（对应脚本尚未实现）
 ```
 
 ---

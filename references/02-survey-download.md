@@ -17,7 +17,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --output_di
 | `--end` | 结束日期 `YYYY-MM-DD` | 当前时间 |
 | `--output_dir` | 输出目录 | 当前工作目录 |
 | `--select` | 多个匹配时的选择序号（从 0 开始） | — |
-| `--clean` | 下载前自动配置清洗条件（流程详见 `clean.md`，务必先 `--dry-run` 预览确认） | 不清洗 |
+| `--clean` | 下载前自动配置清洗条件（流程详见 `03-survey-clean.md`，务必先 `--dry-run` 预览确认） | 不清洗 |
 | `--skip-existing` | 输出目录已有同问卷同类型文件时跳过下载，直接复用 | 不跳过 |
 | `--no-stat` | 跳过下载系统统计报表（默认同时下载统计报表） | 不跳过 |
 | `--export-timeout` | 等待服务端导出完成的最长秒数（大问卷导出可能超 300s，可加大） | `300` |
@@ -120,7 +120,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 确定的ID --output
 
 下载完成后可衔接的分析流程：
 
-- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `18-drift-workflow.md`，
+- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用下载返回 JSON 中 `files.quantified_data` 的文件路径作为 `survey_drift.py analyze --file_path` 的输入。
   下载的量化数据默认带 `结束答题时间` 列，与异动诊断默认时间列对齐，无需额外配置。
 - **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程，按阶段 1→2→3→4 顺序执行。

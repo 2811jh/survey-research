@@ -4,7 +4,7 @@
 
 **Goal:** 将 survey-research 阶段 6 异动诊断从「回流问卷专用」泛化为通用问卷时序/分桶对比能力，并打通下载/清洗 → 异动诊断的文档衔接。
 
-**Architecture:** 改动分为三层：(1) `scripts/survey_drift.py` 增加分桶模式双形态 + 时间列自动检测 + 新粒度；(2) `references/18-drift-workflow.md` 全篇中性化与新增模式文档；(3) SKILL.md 与 09/10 references 的衔接补全。所有现有命令行为保持向后兼容。
+**Architecture:** 改动分为三层：(1) `scripts/survey_drift.py` 增加分桶模式双形态 + 时间列自动检测 + 新粒度；(2) `references/06-drift-workflow.md` 全篇中性化与新增模式文档；(3) SKILL.md 与 09/10 references 的衔接补全。所有现有命令行为保持向后兼容。
 
 **Tech Stack:** Python 3 + pandas + scipy + openpyxl + argparse CLI；Markdown 文档；YAML frontmatter。
 
@@ -17,9 +17,9 @@
 | 文件 | 责任 | 改动类型 |
 |------|------|---------|
 | `scripts/survey_drift.py` | 异动诊断 CLI 主脚本 | 修改 |
-| `references/18-drift-workflow.md` | 异动诊断工作流文档 | 大改 |
-| `references/09-survey-download.md` | 下载文档 | 小改（加后续操作）|
-| `references/10-survey-clean.md` | 清洗文档 | 小改（加后续操作）|
+| `references/06-drift-workflow.md` | 异动诊断工作流文档 | 大改 |
+| `references/02-survey-download.md` | 下载文档 | 小改（加后续操作）|
+| `references/03-survey-clean.md` | 清洗文档 | 小改（加后续操作）|
 | `SKILL.md` | 主入口 | 修改（阶段 6 标题、路由 B 衔接、description）|
 | `tests/test_survey_drift_generalize.py` | 新增能力测试 | 新建 |
 
@@ -654,14 +654,14 @@ cd c:/Users/lijinghui03/.agents/skills/survey-research && git add scripts/survey
 
 ---
 
-## Task 6: 18-drift-workflow.md 全篇中性化与新能力文档
+## Task 6: 06-drift-workflow.md 全篇中性化与新能力文档
 
 **Files:**
-- Modify: `references/18-drift-workflow.md` (整体)
+- Modify: `references/06-drift-workflow.md` (整体)
 
 - [ ] **Step 1: 改标题与触发条件**
 
-`references/18-drift-workflow.md:1-11` 现状：
+`references/06-drift-workflow.md:1-11` 现状：
 ```markdown
 # 时间异动诊断工作流程（阶段 6）
 
@@ -692,7 +692,7 @@ cd c:/Users/lijinghui03/.agents/skills/survey-research && git add scripts/survey
 
 - [ ] **Step 2: 改前置段**
 
-`references/18-drift-workflow.md:12-16` 现状：
+`references/06-drift-workflow.md:12-16` 现状：
 ```markdown
 ## 前置
 
@@ -719,7 +719,7 @@ cd c:/Users/lijinghui03/.agents/skills/survey-research && git add scripts/survey
 
 - [ ] **Step 3: 改 Step A 命令示例与可选参数**
 
-`references/18-drift-workflow.md:19-28` 现状：
+`references/06-drift-workflow.md:19-28` 现状：
 ```markdown
 ### Step A：运行 analyze，分桶 + 逐题检验
 
@@ -773,7 +773,7 @@ python {SKILL_DIR}/scripts/survey_drift.py analyze \
 
 - [ ] **Step 4: 在 drift_findings.json 结构段补新字段**
 
-`references/18-drift-workflow.md:69-76` 现状：
+`references/06-drift-workflow.md:69-76` 现状：
 ```markdown
 ## drift_findings.json 结构
 
@@ -790,40 +790,40 @@ python {SKILL_DIR}/scripts/survey_drift.py analyze \
 - [ ] **Step 5: Commit**
 
 ```bash
-cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/18-drift-workflow.md && git commit -m "docs(drift): neutralize workflow doc and document column/custom-range bucketing modes"
+cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/06-drift-workflow.md && git commit -m "docs(drift): neutralize workflow doc and document column/custom-range bucketing modes"
 ```
 
 ---
 
-## Task 7: 09-survey-download.md / 10-survey-clean.md 加后续操作
+## Task 7: 02-survey-download.md / 03-survey-clean.md 加后续操作
 
 **Files:**
-- Modify: `references/09-survey-download.md` (末尾追加)
-- Modify: `references/10-survey-clean.md` (末尾追加)
+- Modify: `references/02-survey-download.md` (末尾追加)
+- Modify: `references/03-survey-clean.md` (末尾追加)
 
-- [ ] **Step 1: 09-survey-download.md 文末追加后续操作**
+- [ ] **Step 1: 02-survey-download.md 文末追加后续操作**
 
-在 `references/09-survey-download.md` 文末（line 118 之后）追加：
+在 `references/02-survey-download.md` 文末（line 118 之后）追加：
 ```markdown
 
 ## 后续操作
 
 下载完成后可衔接的分析流程：
 
-- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `18-drift-workflow.md`，
+- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用下载返回 JSON 中 `files.quantified_data` 的文件路径作为 `survey_drift.py analyze --file_path` 的输入。
   下载的量化数据默认带 `结束答题时间` 列，与异动诊断默认时间列对齐，无需额外配置。
 - **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程，按阶段 1→2→3→4 顺序执行。
 ```
 
-- [ ] **Step 2: 10-survey-clean.md 文末追加后续操作references/10-survey-clean.md` 文末（line 98 之后）追加：
+- [ ] **Step 2: 03-survey-clean.md 文末追加后续操作references/03-survey-clean.md` 文末（line 98 之后）追加：
 ```markdown
 
 ## 后续操作
 
 清洗 + 下载完成后可衔接的分析流程：
 
-- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `18-drift-workflow.md`，
+- **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用清洗后下载返回 JSON 中 `files.quantified_data` 的文件路径作为 `survey_drift.py analyze --file_path` 的输入。
   分桶基于清洗后数据，排除无效作答的影响。
 - **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程。
@@ -832,7 +832,7 @@ cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/18-
 - [ ] **Step 3: Commit**
 
 ```bash
-cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/09-survey-download.md references/10-survey-clean.md && git commit -m "docs(drift): add 'next steps' section to download/clean docs linking to drift workflow"
+cd c:/Users/lijinghui03/.agents/skills/survey-research && git add references/02-survey-download.md references/03-survey-clean.md && git commit -m "docs(drift): add 'next steps' section to download/clean docs linking to drift workflow"
 ```
 
 ---

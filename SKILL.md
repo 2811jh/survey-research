@@ -10,7 +10,7 @@ description: |
 
 固定触发词 **「月度汇总 Excel」**；“更新11月满意度汇总表”“把本月问卷补进上个月Excel”“用各月原始问卷生成月度汇总Excel”“按月对比满意度/NPS并输出Excel”“在这个模板上更新本月数据”也命中。明确说“只下载问卷”“只分析开放题”“不要更新汇总Excel”不命中。
 
-命中后读取 `references/19-excel-workflow.md`，先识别材料类型：原始答卷走重算流程，已计算汇总走继承/拼接流程，原始+汇总走原始重算并用汇总校验。不要按`.xlsx`扩展名猜；逐sheet判断`raw/summary/unknown`，歧义阻断。
+命中后读取 `references/07-excel-workflow.md`，先识别材料类型：原始答卷走重算流程，已计算汇总走继承/拼接流程。原始与汇总同时存在时先核对口径并明确来源；同月同指标同人群冲突会阻断，不会自动校验或覆盖。不要按 `.xlsx` 扩展名猜；逐 sheet 判断 `raw/summary/unknown`，歧义阻断。
 
 默认分流：新建月报允许生成标准明细；更新既有模板只更新原有绑定表，不新增标准明细sheet。只有用户明确要求“补充分析/新增对比sheet/生成标准明细”且材料支持时才新增。
 
@@ -113,10 +113,10 @@ C:\Users\xxx\Desktop\MC调研_90502\
 
    | 用户意图 | 读取文档 |
    |----------|----------|
-   | 下载问卷数据 | `references/09-survey-download.md` |
-   | 清洗/筛选数据 | `references/10-survey-clean.md` |
-   | 清洗并下载 | 先读 `10-survey-clean.md` 完成确认，再读 `09-survey-download.md` 执行下载 |
-   | Cookie 问题 | `references/11-survey-cookie.md` |
+   | 下载问卷数据 | `references/02-survey-download.md` |
+   | 清洗/筛选数据 | `references/03-survey-clean.md` |
+   | 清洗并下载 | 先读 `03-survey-clean.md` 完成确认，再读 `02-survey-download.md` 执行下载 |
+   | Cookie 问题 | `references/01-survey-cookie.md` |
 
    快速参考命令（`--platform` 放在子命令前面）：
    ```bash
@@ -135,11 +135,10 @@ C:\Users\xxx\Desktop\MC调研_90502\
    下载成功后，脚本返回 JSON 包含文件路径。优先使用 **量化数据（quantified_data）** 文件
    进行分析（列名为编码后的 Q1, Q2...，适合统计分析）。
 
-4. **自动进入分析流程**：
-   拿到文件路径后，自动进入下方「阶段 1：数据加载与理解」继续执行。
-   **不需要用户再手动指定路径**——下载完直接开始分析，一气呵成。
+4. **按用户请求衔接分析流程**：
+   用户要求分析时，使用返回的实际文件路径进入阶段 1；只下载或只清洗时，展示产物后结束，不额外分析。
    如用户明确要求「按周/月对比」「异动诊断」「版本对比」等，可直接跳到阶段 6，
-   用 `quantified_data` 路径作为输入。
+   先确认 `files.quantified_data` 为有效路径，再作为输入。
 
 > 💡 **清洗 + 下载 + 分析 可以一句话完成**：用户说"清洗并下载问卷 90450，然后帮我分析"，
 > 你应该依次执行：清洗预览 → 用户确认 → 清洗下载 → 数据加载 → 基础统计 → 报告生成，全程不中断。
@@ -149,7 +148,7 @@ C:\Users\xxx\Desktop\MC调研_90502\
 > - `"no_match"` → 告知用户未找到，建议换关键词或提供 ID
 > - `"multiple_matches"` → 用 `ask_user_question` 展示列表让用户选择
 > - Cookie 失效时脚本会自动弹出浏览器让用户登录，登录后自动继续。
->   **严禁询问用户"选择哪种登录方式"或让用户手动复制 Cookie**，详见 `references/11-survey-cookie.md`
+>   **严禁询问用户"选择哪种登录方式"或让用户手动复制 Cookie**，详见 `references/01-survey-cookie.md`
 
 ---
 
@@ -191,12 +190,12 @@ C:\Users\xxx\Desktop\MC调研_90502\
 
 **目标**：获取各题频率统计与样本概况。
 
-**默认行为**：`download` 命令已自动从问卷系统下载系统统计报表（`survey_{id}_{名称}_基础统计.xlsx`），
-该文件即为基础统计结果，无需再跑本地脚本。告知用户文件已在输出目录中。
+**默认行为**：先检查下载返回的 `files.stat_data` 是否存在且对应本次时间范围与清洗口径；只有确认有效的系统统计报表才能复用。
 
-**仅在以下情况调用 `basic_stats.py`**：
-- 用户明确说"重新跑一下基础统计"、"用本地脚本计算"等
-- 数据来源为路径 A（本地文件，未经系统下载）
+**以下情况调用 `basic_stats.py`**：
+- 用户明确要求本地重算
+- 数据来源为路径 A
+- 系统统计报表缺失、下载失败、使用了 `--no-stat`，或无法确认其与本次输入口径一致
 
 ```bash
 # 按需才调用：
@@ -209,28 +208,26 @@ python {SKILL_DIR}/scripts/basic_stats.py --file_path "用户文件路径"
 
 读取 JSON 摘要，记住关键数据，后续写报告时使用。
 
-> 📖 **参考** `references/05-survey-interpretation.md`：不只看 Top3 选项，关注分布形态（双峰/单峰/偏态），双峰分布意味着用户群体存在明显分化，需要在报告中单独说明。
-
 ### 阶段 3：交叉分析（按需）
 
 **触发条件**：用户明确要求对比不同人群（如"分析不同性别/付费玩家的差异"）、"请你重点分析一下不同 xxx"、
 或用户要求全面分析且数据中存在明显的分组变量。支持 `--col_questions '["auto"]'` 自动识别人口学题（性别/年龄/职业/付费/会员/渠道等）。
 
-→ **读取 `references/12-crosstab-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/04-crosstab-workflow.md` 获取完整执行步骤。**
 
 ### 阶段 4：文本分析（按需）
 
 **触发条件**：用户要求分析文本题/开放题（如"请结合文本题分析"、"看看开放题的建议"），
 或用户要求全面分析且数据中存在文本题。
 
-→ **读取 `references/13-text-analysis-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/05-text-analysis-workflow.md` 获取完整执行步骤。**
 
 ### 阶段 5：生成报告
 
 **默认生成产品需求驱动的 Markdown 报告**——按业务问题组织章节、整合文本归纳、
 给核心结论 + 建议。
 
-→ **读取 `references/17-md-report-workflow.md`** 获取完整流程、报告格式合同与强制要素。
+→ **读取 `references/08-md-report-workflow.md`** 获取完整流程、报告格式合同与强制要素。
 
 > ⚠️ **关键**：先与用户对齐产品需求（要回答哪几个业务决策），再组织章节框架，
 > 不要套通用满意度模板。
@@ -248,7 +245,7 @@ python {SKILL_DIR}/scripts/basic_stats.py --file_path "用户文件路径"
 
 下载/清洗产物的 `quantified_data` 路径可直接传给 `survey_drift.py analyze --file_path`。
 
-→ **读取 `references/18-drift-workflow.md` 获取完整执行步骤。**
+→ **读取 `references/06-drift-workflow.md` 获取完整执行步骤。**
 
 ---
 
@@ -307,9 +304,8 @@ python {SKILL_DIR}/scripts/basic_stats.py --file_path "用户文件路径"
 
 ## 重要注意事项
 
-1. **脚本输出解析**：分析和下载脚本通过 stdout 输出 JSON，错误和日志输出到 stderr。
-   `refresh_cookie.py` 是交互式认证工具，仅通过退出码表示成功或失败，日志写 stderr，不输出 JSON。
-   执行分析脚本后读取 stdout 的 JSON 来获取结果数据。
+1. **脚本输出解析**：成功结果通常写 stdout JSON；失败时需同时检查退出码、stdout 的 `status/error` 和 stderr。
+   `refresh_cookie.py` 的结果 JSON 写 stdout，认证过程日志写 stderr。
 
 2. **大数据量处理**：
    - 文本题默认随机抽取最多 1000 条清洗后有效回答，不足 1000 条则全部读取：
@@ -352,34 +348,20 @@ python {SKILL_DIR}/scripts/basic_stats.py --file_path "用户文件路径"
 
 ---
 
-## 分析方法参考文档
+## 工作流程参考文档
 
-在进行报告撰写和洞察提炼时，参考 `references/` 目录下的方法论文档，以提升分析深度和报告质量。
-
-> 📋 查看 `references/00-index.md` 获取完整索引、按阶段查找指南和文件关系图。
+按用户任务读取对应的执行说明，完整索引见 `references/00-index.md`。
 
 | 文件 | 适用场景 |
 |------|---------|
-| `references/01-thematic-analysis.md` | 文本分析的维度归纳和主题提炼（阶段 4） |
-| `references/02-affinity-mapping.md` | 开放题聚类分组的操作规范（阶段 4） |
-| `references/03-triangulation.md` | 交叉分析与文本分析互相印证，综合报告的证据写法（阶段 5） |
-| `references/04-interview-analysis.md` | 定性文本分析通用框架：强度信号识别、行为vs态度区分、开放题专用技巧（阶段 4） |
-| `references/05-survey-interpretation.md` | 定量数据解读原则、常见分析错误规避（阶段 2、3） |
-| `references/06-qual-quant-integration.md` | 综合报告中融合定量与定性发现的写法（阶段 5） |
-| `references/07-persona-development.md` | 用户分群特征描述，如需输出用户画像 |
-| `references/08-opportunity-sizing.md` | 策略建议的机会规模量化与优先级排序（阶段 5） |
-| `references/09-survey-download.md` | 从问卷系统下载数据的完整流程（数据来源路由 B） |
-| `references/10-survey-clean.md` | 问卷数据清洗规则与操作流程（数据来源路由 B） |
-| `references/11-survey-cookie.md` | Cookie 处理与自动刷新（下载遇到认证问题时） |
-| `references/17-md-report-workflow.md` | **产品需求驱动的 Markdown 报告生成流程**（阶段 5 默认流程，含报告格式合同与强制要素） |
-| `references/18-drift-workflow.md` | 问卷异动诊断流程：时间分桶（周/月/天/季度/自定义区间）+ 列分桶对比（阶段 6） |
-
-### 核心调用时机
-
-- **阶段 4 文本分析**：参考 `01`、`02` 进行维度归纳
-- **阶段 5 报告撰写**：参考 `03`、`06` 进行多数据源融合表达；参考 `08` 对建议进行量化支撑
-- **解读定量数据时**：参考 `05` 规避常见统计错误
-- **发现明显用户分群时**：参考 `07` 描述用户群体特征
+| `references/01-survey-cookie.md` | 认证与 Cookie 刷新 |
+| `references/02-survey-download.md` | 问卷下载 |
+| `references/03-survey-clean.md` | 数据清洗 |
+| `references/04-crosstab-workflow.md` | 交叉分析 |
+| `references/05-text-analysis-workflow.md` | 文本分析 |
+| `references/06-drift-workflow.md` | 异动诊断 |
+| `references/07-excel-workflow.md` | 月度汇总 Excel |
+| `references/08-md-report-workflow.md` | Markdown 报告生成 |
 
 ---
 
