@@ -2,6 +2,8 @@
 
 自动识别问卷题目结构，配置服务端清洗条件（筛选后再导出）。
 
+平台沿用已确认的 cn/global；示例中的 `{platform}` 必须替换为该值。清洗并下载只执行一次 `download --clean`，单独清洗才执行 `clean`。
+
 ## 清洗规则
 
 | 规则 | 条件 | 触发条件 |
@@ -29,10 +31,10 @@
    `index`(题号) / `question_title` / `option_text`(陷阱选项文本) / `gated_by_summary`(被哪些父题门控)。
 2. **用 `ask_user_question` 一次性多选**（`multiSelect: true`）让用户勾选要剔除哪些陷阱题。
    每个选项 label 形如：`Q7 我认为游戏环境没有问题（仅Q6选"游戏环境不好"后弹出）`。
-   **只问这一次**，不要逐题追问。
+   已有确认直接复用；候选超过交互工具选项上限时分批展示，保留全部选择，不截断候选。
 3. 用户勾选后，把选中的题号通过 `--traps` 传入下载：
    ```bash
-   python survey_download.py --platform cn download --id 问卷ID --clean --traps 7,9,10,11 --output_dir "目录"
+   python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download --id 问卷ID --clean --traps 7,9,10,11 --output_dir "目录"
    ```
    `--traps` 支持 `7,9,10,11` 或 `all`（全部陷阱）；不传则不应用任何陷阱条件。
 
@@ -43,7 +45,7 @@
 ### 第一步：预览规则
 
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --dry-run
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} clean --id 问卷ID --dry-run
 ```
 
 返回 `"status": "preview"` 及 `rules_applied`（将应用的规则）、`rules_skipped`（跳过的规则），
@@ -71,7 +73,7 @@ python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --dry-run
 - "取消操作"
 
 **若 `trap_candidates` 非空**，紧接着**再用一次 `ask_user_question`（`multiSelect: true`）**
-让用户勾选要一并剔除的陷阱题（只问这一次）。每项 label 形如：
+让用户勾选要一并剔除的陷阱题（已有选择直接复用，超过选项上限时分批）。每项 label 形如：
 `Q7 我认为游戏环境没有问题（仅 Q6 选"游戏环境不好"后弹出）`。
 
 ### 第三步：执行
@@ -80,12 +82,12 @@ python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --dry-run
 
 **单独清洗**（含勾选的陷阱题）：
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py clean --id 问卷ID --traps 7,9,10,11
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} clean --id 问卷ID --traps 7,9,10,11
 ```
 
 **清洗+下载**（确认后直接下载，具体下载参数详见 `02-survey-download.md`）：
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --clean --traps 7,9,10,11 --output_dir "目录"
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download --id 问卷ID --clean --traps 7,9,10,11 --output_dir "目录"
 ```
 > `--traps` 传用户勾选的题号（逗号分隔）或 `all`；不传则只应用 ①~⑤ 固定规则。
 

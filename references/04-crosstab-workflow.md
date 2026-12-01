@@ -22,7 +22,7 @@ python {SKILL_DIR}/scripts/crosstab.py \
   --row_questions '["all"]' \
   --col_questions '["auto"]'
 ```
-脚本返回候选清单后，你结合业务场景判断哪些适合做分组维度，用 `ask_user_question`（multiSelect: true）让用户确认，再把选中的列名传回 `--col_questions` 重跑。
+已有明确分组时直接执行，不运行 auto 或重复确认。否则脚本返回候选清单后，用 `ask_user_question`（multiSelect: true）让用户确认，再把选中的列名传回 `--col_questions` 重跑。
 
 ### 2. 判断是否需要合并选项
 
@@ -82,7 +82,7 @@ python {SKILL_DIR}/scripts/crosstab.py \
 - `--col_questions`：列变量 JSON 列表。填入确认的分组变量列名
 - `--merge_rules`：可选，合并选项规则
 - `--calc_scores`：`auto` = 自动检测满意度/NPS 题并计算得分
-- `--output_path`：可选，默认 `{文件名}_交叉分析.xlsx`
+- `--output_path`：可选，默认命名规则见下方。
 
 默认输出文件名：`{文件名}_交叉分析_按{分组列简称}.xlsx`，多分组用下划线连接。如 `..._交叉分析_按性别_年龄_职业.xlsx`。可用 `--output_path` 自定义。
 
@@ -92,7 +92,7 @@ python {SKILL_DIR}/scripts/crosstab.py \
 - `percent_table`：各题各选项在不同分组的百分比
 - `diff_summary`：各分组维度下差异最大的显著选项（含 delta_pp、方向、p 值）
 - `score_summary`：满意度/NPS 得分（如有）
-- `significant_matrix`：各分组值 vs 维度总计的 z 检验显著性与 delta_pp
+- `significant_matrix`：各分组值 vs 其余有效样本的 z 检验显著性，以及分组减总计的 delta_pp
 - `col_dimensions`：列维度结构（各分组维度→分组值→列序映射）
 
 重点关注 `diff_summary` 中的显著项（p<0.05），delta_pp 最大的项是关键发现。
@@ -109,9 +109,9 @@ python {SKILL_DIR}/scripts/crosstab.py \
 
 ### 5. 生成报告
 
-分析完 JSON 后，跳转到 `references/08-md-report-workflow.md` 生成 Markdown 报告。
+分析完成后返回结果给当前调度者。是否生成报告统一由 `SKILL.md` 决定；报告补算交叉分析时只返回结果，不再次启动报告。
 
-### 6. 显著性检验（vs 分组维度总计）
+### 6. 显著性检验（vs 其余有效样本）
 
 脚本自动对每个分组维度的各分组值 vs **该维度其余有效样本**做两比例 z 检验，避免分组与包含自身的总计被误当独立样本。分母为该题有效作答人数；图表 delta_pp 仍展示「分组 − 该维度总计」，作为描述性基线。均分使用分组 vs 其余有效样本的 Welch t 检验；NPS 先转为推荐/中立/贬损 +1/0/−1 再检验。
 - `significant_matrix` 结构为 `{维度: {分组值: {题目: {选项: 检验信息}}}}`，必须同时使用题目与选项定位，不能跨题复用同名选项结果。

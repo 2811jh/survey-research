@@ -99,7 +99,7 @@ def _is_meta_column(col_name: str) -> bool:
         return False
 
     # 明确的元数据前缀
-    meta_exact_prefixes = ["序号", "开始答题时间", "结束答题时间", "答题时长"]
+    meta_exact_prefixes = ["序号", "答案唯一标识", "开始答题时间", "结束答题时间", "答题时长"]
     for prefix in meta_exact_prefixes:
         if col_clean.startswith(prefix):
             return True

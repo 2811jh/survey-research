@@ -101,8 +101,11 @@ def _build_question_structure(df: pd.DataFrame) -> list:
     questions = OrderedDict()
     y_questions = []
 
+    from load_and_classify import _is_meta_column
     for col in df.columns:
         cn = str(col).strip()
+        if _is_meta_column(cn):
+            continue
 
         # 隐含问题
         ym = RE_Y.match(cn)

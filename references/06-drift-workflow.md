@@ -18,13 +18,13 @@
   - **下载产物**：`survey_download.py download` 下载的 `files.quantified_data` 文件路径（路径 B）
   - **清洗后产物**：`survey_download.py download --clean` 清洗后下载的 `files.quantified_data` 文件路径（路径 B+清洗）
 - 分桶模式二选一：
-  - **时间分桶**（默认）：`--granularity week|month|day|quarter|custom_ranges`，时间列自动检测（默认列 → 关键词扫描 → ask 兜底）
+  - **时间分桶**：`--granularity week|month|day|quarter|custom_ranges`，时间列自动检测（默认列 → 关键词扫描 → ask 兜底）
   - **列分桶**：`--bucket_col` 指定任意离散列（版本号/活动批次/渠道等），跳过时间列识别
 - 未指定模式时用 `ask_user_question` 让用户选粒度或分桶列
 - 下载产物默认带 `结束答题时间` 列，与异动诊断默认时间列对齐，无需额外配置
 - `value_labels.json` 放在数据同目录即可被自动加载，适合 MC 月度等场景复用
 
-## 三步编排（一句话触发，中途不停）
+## 三步编排（参数明确后连续执行，need_input 时补充必要信息）
 
 ### Step A：运行 analyze，分桶 + 逐题检验
 

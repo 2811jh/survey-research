@@ -12,9 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class PackagingTests(unittest.TestCase):
     def test_fixed_trigger_routed_before_generic_analysis(self):
         skill = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('固定触发词 **「月度汇总 Excel」**', skill)
+        self.assertIn('月度汇总 Excel', skill)
         self.assertIn('references/07-excel-workflow.md', skill)
-        self.assertLess(skill.index('## 优先路由'), skill.index('## 数据来源路由'))
+        self.assertLess(skill.index('## 功能路由'), skill.index('## 数据来源'))
+        self.assertIn('月度 Excel 分支不进入通用原始答卷加载流程', skill)
 
     def test_standalone_archive_cli_and_no_secrets(self):
         spec = importlib.util.spec_from_file_location('pack', ROOT / 'scripts/package_excel_toolkit.py')

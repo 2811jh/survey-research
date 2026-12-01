@@ -218,7 +218,10 @@ def _merge_csv_files(file_list, output_path):
     total_lines = 0
     skipped_watermark = 0
     skipped_blank = 0
-    with open(output_path, 'w', encoding='utf-8-sig', newline='') as out:
+    # 先写临时文件：output_path 可能与分片 0 同名（ZIP 内首个分片无序号），
+    # 直接以 'w' 打开会截空分片 0，末尾删除分片时还会把合并产物一起删掉
+    tmp_path = output_path + ".merging.tmp"
+    with open(tmp_path, 'w', encoding='utf-8-sig', newline='') as out:
         for i, fpath in enumerate(file_list):
             with open(fpath, 'r', encoding=encoding) as inp:
                 # 整个分片读完后再写出，便于剥离末尾的水印 + 空行
@@ -247,9 +250,15 @@ def _merge_csv_files(file_list, output_path):
                 total_lines += 1
     if skipped_watermark or skipped_blank:
         _log(f"  Cleaned: {skipped_watermark} watermark line(s), {skipped_blank} trailing blank line(s)")
-    # 删除原始分片
+    # 删除原始分片（跳过与输出路径相同的文件，防止误删合并产物）
     for f in file_list:
-        os.remove(f)
+        try:
+            if os.path.abspath(f) == os.path.abspath(output_path):
+                continue
+            os.remove(f)
+        except OSError:
+            pass
+    os.replace(tmp_path, output_path)
     merged_size = os.path.getsize(output_path)
     _log(f"Merged CSV: {output_path} ({total_lines:,} rows, {merged_size:,} bytes)")
     return output_path
@@ -1292,6 +1301,13 @@ class SurveyDownloader:
             else:
                 filepath = extracted_files[0] if extracted_files else filepath
 
+        if not is_data_zip and filepath.lower().endswith('.csv'):
+            import shutil
+            raw_dir = os.path.join(output_dir, '_raw')
+            os.makedirs(raw_dir, exist_ok=True)
+            shutil.copy2(filepath, os.path.join(raw_dir, os.path.basename(filepath)))
+            filepath = _merge_csv_files([filepath], filepath)
+
         return filepath
 
     # ── 下载统计报表 ──────────────────────────────────────────────────────
@@ -1464,6 +1480,7 @@ class SurveyDownloader:
                 _log(f"Auto-clean done: {clean_result['message']}")
             else:
                 _log(f"Auto-clean failed: {clean_result.get('message')}")
+                return {"status": "error", "message": "清洗失败，已停止导出", "clean": clean_result}
 
         # 3. 获取题目列表
         questions = self.get_question_list(target_id)
@@ -1491,7 +1508,7 @@ class SurveyDownloader:
             begin_ts = int((datetime.now() - timedelta(days=730)).timestamp() * 1000)
 
         if end_date:
-            end_ts = int(datetime.strptime(end_date, "%Y-%m-%d").timestamp() * 1000)
+            end_ts = int((datetime.strptime(end_date, "%Y-%m-%d") + timedelta(days=1)).timestamp() * 1000) - 1
         elif time_range and isinstance(time_range, tuple) and time_range[1]:
             end_ts = time_range[1]
         else:

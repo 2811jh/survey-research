@@ -1,9 +1,11 @@
 # 下载问卷数据
 
+平台沿用已确认的 cn/global；示例中的 `{platform}` 必须替换为该值。
+
 ## 命令
 
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --output_dir "输出目录"
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download --id 问卷ID --output_dir "输出目录"
 ```
 
 ## 参数
@@ -31,7 +33,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 问卷ID --output_di
 **用户给了名称** → 先搜索：
 
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py search --name "关键词"
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} search --name "关键词"
 ```
 
 根据返回的 JSON：
@@ -42,7 +44,7 @@ python {SKILL_DIR}/scripts/survey_download.py search --name "关键词"
 ### 2. 下载
 
 ```bash
-python {SKILL_DIR}/scripts/survey_download.py download --id 确定的ID --output_dir "目录"
+python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download --id 确定的ID --output_dir "目录"
 ```
 
 默认导出文本+量化两种数据，全部时间范围。用户有特殊要求时用 `--type`、`--start`、`--end` 调整。
@@ -84,7 +86,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 确定的ID --output
 - **合并时自动过滤水印行**：服务端导出文件末尾会附加「网易内部文件，泄密必究！！！(NetEase Internal documents must be investigated for leakage!!!)」一行水印及前后空行，合并函数会自动剥离，确保数据干净
 - **原始文件保留**：解压前会把 ZIP 包复制到 `_raw/` 子目录，分片合并前每份分片也会复制一份到 `_raw/`。合并完成后 `_raw/` 中保留：原始 ZIP + 全部分片，用户可随时回溯原始数据
 
-如果用户反馈文件打不开或太大，建议用 `--type text` 只下载 CSV 文本数据。
+`--type` 选择数据语义而非文件格式；文本数据可能为 XLSX，不能承诺切换 text 会得到 CSV。打不开时先核对实际格式与分片合并结果。
 
 ## ⭐ 完成状态文件（终端超时时如何判断完成）
 
@@ -99,7 +101,7 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 确定的ID --output
 
 **判断流程（不要盲目 `dir` 轮询）**：终端被截断时，用 `read_file` 读
 `{output_dir}\.download_status.json`：
-- `running` → 稍等 1-2 分钟后再读一次
+- `running` → 尚未完成；后台任务等待完成通知，不重复启动或定时轮询
 - `success` → 完成，从 `files` 取路径
 - 其他 → 按 `message` 处理错误
 
@@ -123,4 +125,4 @@ python {SKILL_DIR}/scripts/survey_download.py download --id 确定的ID --output
 - **做异动诊断**（按周/月/天/季度/自定义区间/列分桶对比各题异动）→ 读取 `06-drift-workflow.md`，
   用下载返回 JSON 中 `files.quantified_data` 的文件路径作为 `survey_drift.py analyze --file_path` 的输入。
   下载的量化数据默认带 `结束答题时间` 列，与异动诊断默认时间列对齐，无需额外配置。
-- **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程，按阶段 1→2→3→4 顺序执行。
+- **做基础统计 / 交叉分析 / 文本分析** → 回到 SKILL.md 主流程，只执行用户请求的模块，已有相同输入结果直接复用。
