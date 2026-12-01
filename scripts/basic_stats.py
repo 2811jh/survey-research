@@ -312,7 +312,8 @@ def _stat_multi_choice(df, cols, root_label):
     valid_mask = pd.DataFrame()
     for c in valid_cols:
         valid_mask[c] = (df[c] == 1)
-    valid_total = int(valid_mask.any(axis=1).sum())
+    from question_schema import multi_denominator
+    valid_total = int(multi_denominator(df, valid_cols, df.attrs.get('question_schema')).sum())
 
     rows = []
     for c in valid_cols:
@@ -437,7 +438,7 @@ def _write_stat_report(df, questions, output_path,
         # ============ 量表题（1-5星 或 0-10分）============
         if qtype == "量表题" and len(cols) == 1:
             col = cols[0]
-            is_nps = bool(re.search(r"nps|推荐", str(col), re.IGNORECASE))
+            is_nps = q.get('is_nps', bool(re.search(r"nps|推荐", str(col), re.IGNORECASE)))
 
             ws.cell(row=row, column=1, value=label)
             ws.cell(row=row, column=1).font = Font(name=Theme.FONT_NAME, size=10, bold=True)
@@ -719,7 +720,29 @@ def run_basic_stats(file_path: str, sheet_name=0, output_path: str = None) -> di
         except PermissionError:
             raise PermissionError(f"请关闭正在使用的文件：{output_path}")
 
+    from question_schema import schema_for_file
+    schema = schema_for_file(file_path, df)
+    df.attrs['question_schema'] = schema
     questions = _build_question_structure(df)
+    if schema:
+        types = {'single': '单选题', 'multi': '多选题', 'scale': '量表题', 'nps': '量表题', 'text': '填空题'}
+        mapped = schema['questions']
+        updated = []
+        for question in questions:
+            definitions = [mapped[c] for c in question['columns'] if c in mapped]
+            if definitions:
+                kinds = {item['type'] for item in definitions}
+                if len(kinds) != 1 or len(definitions) != len(question['columns']):
+                    raise ValueError('同题多列必须提供一致且完整的题型映射')
+                kind = definitions[0]['type']
+                if kind == 'meta':
+                    continue
+                question['type'] = types[kind]
+                if len(question['columns']) > 1:
+                    question['type'] = {'text': '多项填空题', 'scale': '矩形量表题', 'single': '矩形单选题'}.get(kind, types[kind])
+                question['is_nps'] = kind == 'nps'
+            updated.append(question)
+        questions = updated
 
     date_range = ""
     for col in df.columns:

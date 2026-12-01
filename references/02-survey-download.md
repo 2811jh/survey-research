@@ -20,7 +20,7 @@ python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download -
 | `--output_dir` | 输出目录 | 当前工作目录 |
 | `--select` | 多个匹配时的选择序号（从 0 开始） | — |
 | `--clean` | 下载前自动配置清洗条件（流程详见 `03-survey-clean.md`，务必先 `--dry-run` 预览确认） | 不清洗 |
-| `--skip-existing` | 输出目录已有同问卷同类型文件时跳过下载，直接复用 | 不跳过 |
+| `--skip-existing` | 仅复用旁置 manifest 的平台、问卷、类型、起止时间、清洗配置、题目结构、回收量及文件哈希全部匹配的文件；无清单或无法读取服务端清洗状态时重新下载 | 不跳过 |
 | `--no-stat` | 跳过下载系统统计报表（默认同时下载统计报表） | 不跳过 |
 | `--export-timeout` | 等待服务端导出完成的最长秒数（大问卷导出可能超 300s，可加大） | `300` |
 
@@ -48,6 +48,10 @@ python "{SKILL_DIR}/scripts/survey_download.py" --platform {platform} download -
 ```
 
 默认导出文本+量化两种数据，全部时间范围。用户有特殊要求时用 `--type`、`--start`、`--end` 调整。
+
+缓存为显式启用：加 `--skip-existing` 才尝试复用。每份成功下载的数据旁生成 `.manifest.json`，记录下载时间（UTC）、请求上下文及 SHA256。清单损坏、数据被修改或上下文变化均重新导出；清洗状态查询失败时跳过缓存检查，正常下载。
+
+重复下载固定区间时，请同时指定相同的 `--start`、`--end`；不指定结束日期会使用当前时间，时间边界变化将重新下载。缓存校验不能识别服务端回收量不变的原答案修改；需要最新数据时省略 `--skip-existing`。系统统计报表仍按需重新下载。
 
 ### 3. 告知结果
 

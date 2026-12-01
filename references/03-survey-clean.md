@@ -4,6 +4,14 @@
 
 平台沿用已确认的 cn/global；示例中的 `{platform}` 必须替换为该值。清洗并下载只执行一次 `download --clean`，单独清洗才执行 `clean`。
 
+## 配置快照与恢复
+
+自动清洗提交前将当前配置备份到 `scripts/.clean_snapshots/`；读取或备份失败则不提交。该目录不进入 Git。
+
+手动快照：`python "{SKILL_DIR}/scripts/clean_snapshot.py" snapshot --platform cn --id 问卷ID --file "快照.json"`。
+
+恢复预览：`python "{SKILL_DIR}/scripts/clean_snapshot.py" restore --platform cn --id 问卷ID --file "快照.json"`。确认后添加 `--apply` 才实际恢复；恢复前再次备份当前状态，恢复后回读核对。平台或问卷 ID 不符时拒绝恢复。不要用此功能自动撤销他人近期修改。
+
 ## 清洗规则
 
 | 规则 | 条件 | 触发条件 |

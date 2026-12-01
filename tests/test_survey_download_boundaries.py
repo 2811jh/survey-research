@@ -13,6 +13,8 @@ def downloader():
     client.search_surveys = Mock(return_value={'status': 'success', 'surveys': [{'id': 1, 'name': 'test', 'status': 1, 'responses': 10}]})
     client.get_question_list = Mock(return_value=[])
     client.get_create_time = Mock(return_value=None)
+    client.platform = 'cn'
+    client.get_clean_conditions = Mock(return_value={'resultCode': 100, 'data': {}})
     client.trigger_export = Mock(return_value={'status': 'error', 'message': 'stop after capture'})
     return client
 
@@ -52,3 +54,36 @@ def test_single_csv_footer_removed_and_original_preserved(tmp_path):
     output = Path(client.download_file(1, 1, str(tmp_path)))
     assert len(pd.read_csv(output)) == 1
     assert (tmp_path / '_raw' / output.name).read_bytes() == payload
+
+
+def test_cache_state_failure_does_not_block_export(tmp_path):
+    import requests
+    client = downloader()
+    client.get_clean_conditions.side_effect = requests.RequestException('unavailable')
+    client.run(survey_id=1, output_dir=str(tmp_path), skip_existing=True)
+    client.trigger_export.assert_called_once()
+
+
+def test_run_reuses_only_matching_download(tmp_path):
+    client = downloader()
+    client.trigger_export.return_value = {'resultCode': 100}
+    client.wait_for_export = Mock(return_value={'status': 'success'})
+    def download(survey_id, data_type, output_dir, *args, **kwargs):
+        label = '文本数据' if data_type == 0 else '量化数据'
+        path = tmp_path / f'survey_1【{label}】.csv'
+        path.write_text('answer\n1\n', encoding='utf-8')
+        return str(path)
+    client.download_file = Mock(side_effect=download)
+    args = dict(survey_id=1, output_dir=str(tmp_path), skip_existing=True,
+                start_date='2026-11-29', end_date='2026-11-30', download_stat=False)
+    client.run(**args)
+    assert client.download_file.called
+    client.trigger_export.reset_mock()
+    client.download_file.reset_mock()
+    result = client.run(**args)
+    assert result['skipped'] is True
+    client.trigger_export.assert_not_called()
+    client.download_file.assert_not_called()
+    client.get_clean_conditions.return_value = {'resultCode': 100, 'data': {'enabled': 1}}
+    client.run(**args)
+    assert client.trigger_export.called

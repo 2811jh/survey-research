@@ -325,7 +325,8 @@ def run_crosstab(
                 col_totals[label] = int(cond.sum())
 
             total_label = f"{full_question}\n总计"
-            total_cond = (df[subcols] == 1).any(axis=1)
+            from question_schema import multi_denominator
+            total_cond = multi_denominator(df, subcols, classification.get('schema'))
             col_conditions.append((total_label, total_cond))
             col_totals[total_label] = int(total_cond.sum())
 
@@ -379,7 +380,8 @@ def run_crosstab(
                     option_text = rest
                 cond = df[subcol] == 1
                 row_conditions.append(((full_question, option_text), cond))
-            total_cond = (df[subcols] == 1).any(axis=1)
+            from question_schema import multi_denominator
+            total_cond = multi_denominator(df, subcols, classification.get('schema'))
             row_conditions.append(((full_question, "总计"), total_cond))
         else:
             values = df[q].dropna().unique()
@@ -1684,7 +1686,8 @@ def run_crosstab_pipeline(
         df = pd.read_excel(file_path, sheet_name=sheet_name)
     df.columns = [str(c).strip() for c in df.columns]
 
-    classification = classify_columns(df)
+    from question_schema import schema_for_file
+    classification = classify_columns(df, schema_for_file(file_path, df))
 
     # auto 模式：识别候选分组维度
     if col_questions == ["auto"]:

@@ -124,7 +124,7 @@ def _is_meta_column(col_name: str) -> bool:
 #                        核心分类逻辑
 # ========================================================================= #
 
-def classify_columns(df: pd.DataFrame) -> dict:
+def classify_columns(df: pd.DataFrame, schema: dict = None) -> dict:
     """
     自动分类所有列。
 
@@ -223,7 +223,7 @@ def classify_columns(df: pd.DataFrame) -> dict:
     for root in multi_choice_dict:
         valid_for_crosstab.append(root)
 
-    return {
+    result = {
         "single_choice": single_choice,
         "multi_choice": multi_choice_dict,
         "matrix_scale": matrix_scale_dict,
@@ -232,6 +232,11 @@ def classify_columns(df: pd.DataFrame) -> dict:
         "excluded": excluded_cols,
         "valid_for_crosstab": valid_for_crosstab,
     }
+    if schema is not None:
+        from question_schema import apply_classification, validate_values
+        validate_values(df, schema)
+        result = apply_classification(result, schema)
+    return result
 
 
 # ========================================================================= #
@@ -256,7 +261,8 @@ def load_and_classify(file_path: str, sheet_name=0) -> dict:
         df = pd.read_excel(file_path, sheet_name=sheet_name)
 
     df.columns = [str(c).strip() for c in df.columns]
-    classification = classify_columns(df)
+    from question_schema import schema_for_file
+    classification = classify_columns(df, schema_for_file(file_path, df))
 
     return {
         "file_path": file_path,

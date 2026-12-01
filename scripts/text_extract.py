@@ -87,20 +87,7 @@ def _is_invalid_text(text: str) -> bool:
     """判断是否为无效文本"""
     cleaned = text.strip()
 
-    # 精确匹配黑名单
-    if cleaned in _INVALID_EXACT:
-        return True
-
-    # 正则匹配
-    for pattern in _INVALID_PATTERNS:
-        if pattern.match(cleaned):
-            return True
-
-    # 太短（1个字符）
-    if len(cleaned) <= 1:
-        return True
-
-    return False
+    return not cleaned or bool(re.fullmatch(r'[^\w\s]+', cleaned))
 
 
 def clean_column_texts(df: pd.DataFrame, column: str, sample_n: int = 1000, sample_seed: int = 42) -> dict:
@@ -128,32 +115,37 @@ def clean_column_texts(df: pd.DataFrame, column: str, sample_n: int = 1000, samp
     if column not in df.columns:
         return {"error": f"列 '{column}' 不存在"}
 
-    # 原始非空
-    raw_series = df[column].dropna().astype(str)
-    raw_count = len(raw_series)
-
-    # 清洗
-    valid_texts = []
-    for text in raw_series:
-        cleaned = _clean_text(text)
-        if cleaned and not _is_invalid_text(cleaned):
-            valid_texts.append(cleaned)
-
-    valid_count = len(valid_texts)
+    from answer_identity import answer_ids
+    if sample_n < 0:
+        raise ValueError('sample_n 不能小于 0')
+    ids, id_source = answer_ids(df)
+    records, excluded = [], []
+    filter_counts = {'empty': 0, 'punctuation': 0}
+    raw_count = int(df[column].notna().sum())
+    for identity, value in zip(ids, df[column]):
+        cleaned = '' if pd.isna(value) else _clean_text(str(value))
+        reason = 'empty' if not cleaned else ('punctuation' if _is_invalid_text(cleaned) else None)
+        if reason:
+            filter_counts[reason] += 1
+            excluded.append({'answer_id': identity, 'reason': reason})
+        else:
+            records.append({'answer_id': identity, 'text': cleaned})
+    valid_texts = [record['text'] for record in records]
+    valid_count = len(records)
     dropped_count = raw_count - valid_count
-
-    # 去重
-    unique_texts = list(dict.fromkeys(valid_texts))  # 保序去重
+    unique_texts = list(dict.fromkeys(valid_texts))
     unique_count = len(unique_texts)
-
-    # 抽样
-    output_texts = valid_texts
-    if sample_n > 0 and sample_n < len(valid_texts):
+    output_records = records
+    if 0 < sample_n < len(records):
         import random
-        rng = random.Random(sample_seed)
-        output_texts = rng.sample(valid_texts, sample_n)
+        output_records = random.Random(sample_seed).sample(records, sample_n)
+    output_texts = [record['text'] for record in output_records]
 
     return {
+        'records': output_records,
+        'id_source': id_source,
+        'filter_counts': filter_counts,
+        'excluded_records': excluded,
         "column": column,
         "raw_count": raw_count,
         "valid_count": valid_count,
@@ -251,7 +243,8 @@ def main():
 
         if args.detect or args.column is None:
             # 检测模式
-            classification = classify_columns(df)
+            from question_schema import schema_for_file
+            classification = classify_columns(df, schema_for_file(args.file_path, df))
             questions = detect_text_questions(df, classification)
             result = {
                 "file_path": args.file_path,

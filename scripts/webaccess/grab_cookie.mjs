@@ -162,8 +162,14 @@ async function main() {
     if (wsUrl) detected.push({ ...b, wsUrl });
   }
 
+  const unavailable = candidates.filter((b) => !detected.some((d) => d.id === b.id))
+    .map((b) => ({ id: b.id, port: b.port, reason: 'handshake_failed',
+      message: '端口存在但 CDP 握手失败；请检查浏览器授权弹窗、连接超时或端口占用' }));
   if (args.list) {
-    out({ status: 'list', browsers: detected.map((b) => ({ id: b.id, label: b.label, port: b.port })) }, 0);
+    out({ status: 'list', browsers: detected.map((b) => ({ id: b.id, label: b.label, port: b.port })), unavailable }, 0);
+  }
+  if ((!args.browser && !detected.length && unavailable.length) || unavailable.some((b) => b.id === args.browser)) {
+    out({ status: 'connection_failed', unavailable }, 7);
   }
 
   // 选定浏览器

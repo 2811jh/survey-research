@@ -427,23 +427,32 @@ def _attach_meta_columns(details, source_df, question_col, attach_columns, attac
     if not resolved or text_col is None:
         return []
 
-    lookup = defaultdict(deque)
-    for _, r in source_df.iterrows():
+    from answer_identity import answer_ids
+    ids, _ = answer_ids(source_df)
+    lookup = {}
+    text_ids = defaultdict(list)
+    for identity, (_, r) in zip(ids, source_df.iterrows()):
         raw = r.get(text_col)
         if pd.isna(raw):
             continue
         key = _clean_text(str(raw))
-        vals = {}
-        for col, hdr in resolved:
-            v = r.get(col)
-            vals[hdr] = "" if pd.isna(v) else str(v)
-        lookup[key].append(vals)
+        vals = {hdr: '' if pd.isna(r.get(col)) else str(r.get(col)) for col, hdr in resolved}
+        lookup[identity] = (key, vals)
+        text_ids[key].append(identity)
 
     headers = [hdr for _, hdr in resolved]
     for d in details:
-        key = _clean_text(str(d.get("text", "")))
-        picked = lookup[key].popleft() if lookup.get(key) else {}
-        d["_meta"] = {h: picked.get(h, "") for h in headers}
+        key = _clean_text(str(d.get('text', '')))
+        identity = d.get('answer_id')
+        if identity is None:
+            candidates = text_ids.get(key, [])
+            if len(candidates) != 1:
+                raise ValueError('原文缺失或重复，必须提供稳定答卷 ID 标识')
+            identity = candidates[0]
+        identity = str(identity)
+        if identity not in lookup or lookup[identity][0] != key:
+            raise ValueError('答卷 ID 或原文与输入数据不一致')
+        d['_meta'] = lookup[identity][1]
     return headers
 
 
@@ -872,6 +881,8 @@ def export_text_report(results: list, output_path: str,
                         all_texts = extract_result.get("texts", [])
                         if all_texts:
                             details = _auto_label_texts(all_texts, dimensions)
+                            for detail, record in zip(details, extract_result['records']):
+                                detail['answer_id'] = record['answer_id']
                             question_data["details"] = details
                             keyword_fallback_used = True
 

@@ -5,3 +5,4 @@ scripts/config.json
 scripts/config_global.json
 scripts/.browser_profile/
 scripts/.browser_profile_global/
+scripts/.clean_snapshots/

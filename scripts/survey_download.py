@@ -1041,7 +1041,11 @@ class SurveyDownloader:
                 "trap_candidates": trap_candidates,
             }
 
-        # 4. 提交清洗条件
+        from clean_snapshot import snapshot
+        backup_dir = os.path.join(_SCRIPT_DIR, '.clean_snapshots')
+        os.makedirs(backup_dir, exist_ok=True)
+        backup_path = os.path.join(backup_dir, f'{self.platform}_{survey_id}_{datetime.now().strftime("%Y%m%d%H%M%S%f")}.json')
+        snapshot(self, survey_id, backup_path)
         resp = self.set_clean_conditions(survey_id, conditions, enabled=1)
         if resp.get("resultCode") != 100:
             return {
@@ -1537,9 +1541,21 @@ class SurveyDownloader:
             "message": "下载中：正在触发导出 / 等待服务端 / 下载合并，请稍候…",
         })
 
+        from download_manifest import fingerprint, record_download, reusable
+        try:
+            cleaning_state = self.get_clean_conditions(target_id)
+        except (requests.RequestException, ValueError):
+            cleaning_state = None
+        cache_context = None
+        if isinstance(cleaning_state, dict) and cleaning_state.get('resultCode') == 100 and isinstance(cleaning_state.get('data'), dict):
+            cache_context = {'platform': self.platform, 'survey_id': target_id,
+                             'begin': begin_ts, 'end': end_ts,
+                             'cleaning': fingerprint(cleaning_state.get('data')),
+                             'responses': survey_responses,
+                             'questions': fingerprint(questions)}
         files = {}
         types_need_download = []
-        if skip_existing:
+        if skip_existing and cache_context is not None:
             safe = _safe_name(target_name)
             for dt, dt_name in types_to_export:
                 type_label = "文本数据" if dt == 0 else "量化数据"
@@ -1548,6 +1564,7 @@ class SurveyDownloader:
                     f for f in os.listdir(output_dir)
                     if f"survey_{target_id}" in f and f"【{type_label}】" in f
                     and (f.endswith('.csv') or f.endswith('.xlsx'))
+                    and reusable(os.path.join(output_dir, f), dict(cache_context, data_type=dt))
                 ]
                 if existing:
                     # 取最新的文件（按修改时间排序）
@@ -1608,6 +1625,8 @@ class SurveyDownloader:
             filepath = self.download_file(target_id, dt, output_dir, begin_ts, end_ts, survey_name=target_name)
             if filepath:
                 files[f"{dt_name}_data"] = os.path.abspath(filepath)
+                if cache_context is not None:
+                    record_download(filepath, dict(cache_context, data_type=dt))
             else:
                 files[f"{dt_name}_data"] = None
                 _log(f"WARNING: Failed to download {dt_name} data")

@@ -210,7 +210,11 @@ def multi_choice_rates(df, subcols, root, label_series, ordered):
         # 选择矩阵：逐格判定是否勾选（与交叉分析一致，按"答过此题的人"为基数）
         selmat = pd.DataFrame({sc: block[sc].map(_is_selected) for sc in val_subcols},
                               index=block.index)
-        base = int(selmat.any(axis=1).sum()) if val_subcols else 0  # 至少勾选一项=答过此题
+        if val_subcols and df.attrs.get('question_schema'):
+            from question_schema import multi_denominator
+            base = int(multi_denominator(block, val_subcols, df.attrs['question_schema']).sum())
+        else:
+            base = int(selmat.any(axis=1).sum()) if val_subcols else 0
         sizes[b] = base
         rates = {}
         for sc in val_subcols:
@@ -1249,10 +1253,26 @@ def _cmd_analyze(args):
         if time_col is None:
             return {"status": "need_input", "reason": "time_col_missing",
                     "message": f"未找到时间列，可用列：{list(df.columns[:20])}；请用 --time_col 指定"}
-    classification = classify_columns(df)
+    from question_schema import schema_for_file
+    schema = schema_for_file(args.file_path, df)
+    df.attrs['question_schema'] = schema
+    classification = classify_columns(df, schema)
     single = classification["single_choice"]
     nps_col = args.nps_col or identify_metric_cols(single)[0]
     sat_cols = args.satisfaction_cols or identify_metric_cols(single)[1]
+    if schema:
+        mapped = schema['questions']
+        nps = [c for c, item in mapped.items() if item['type'] == 'nps']
+        scales = [c for c, item in mapped.items() if item['type'] == 'scale']
+        if not args.nps_col:
+            if len(nps) > 1:
+                return {'status': 'need_input', 'reason': 'multiple_nps', 'message': '映射包含多道 NPS，请指定 --nps_col'}
+            if nps:
+                nps_col = nps[0]
+            elif nps_col in mapped:
+                nps_col = None
+        if not args.satisfaction_cols:
+            sat_cols = list(dict.fromkeys([c for c in sat_cols if c not in mapped] + scales))
     if not nps_col and not sat_cols:
         return {"status": "need_input", "reason": "no_metric",
                 "message": "未能自动识别 NPS/满意度题，请用 --nps_col / --satisfaction_cols 指定"}
