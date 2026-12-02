@@ -180,6 +180,18 @@ def _desktop_directory():
     return os.path.join(os.path.expanduser('~'), 'Desktop')
 
 
+def _comparable_clean_rule(rule):
+    if not isinstance(rule, dict) or not isinstance(rule.get('and'), list):
+        return rule
+    return dict(rule, **{'and': [
+        dict(clause, values=[str(clause['values'][0])])
+        if (isinstance(clause, dict) and clause.get('name') == 'TIME_SPAN'
+            and isinstance(clause.get('values'), list) and len(clause['values']) == 1
+            and type(clause['values'][0]) is int)
+        else clause for clause in rule['and']
+    ]})
+
+
 def _describe_clean_rules(conditions, questions=()):
     question_map = {str(q.get('id')): q for q in questions}
     operators = {'LT': '小于', 'LE': '小于等于', 'GT': '大于', 'GE': '大于等于', 'EQ': '等于', 'NE': '不等于'}
@@ -1137,7 +1149,10 @@ class SurveyDownloader:
             }
 
         actual = _read_cleaning(self, survey_id, questions)
-        if not actual['enabled'] or actual['conditions'] != conditions:
+        if not actual['enabled'] or (
+            [_comparable_clean_rule(rule) for rule in actual['conditions']]
+            != [_comparable_clean_rule(rule) for rule in conditions]
+        ):
             return {'status': 'error', 'message': '清洗提交后回读不一致或无法核实，已停止；请检查系统配置，不要重复提交',
                     'backup': backup_path, 'cleaning': actual}
         return {

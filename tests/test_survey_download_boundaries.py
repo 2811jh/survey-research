@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from unittest.mock import Mock
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
 from survey_download import SurveyDownloader
 
@@ -144,3 +146,40 @@ def test_readback_mismatch_stops_clean_download(tmp_path, monkeypatch):
     assert Path(result['clean']['backup']).is_file()
     client.set_clean_conditions.assert_called_once()
     client.trigger_export.assert_not_called()
+
+
+@pytest.mark.parametrize(('threshold', 'passes'), [('30', True), ('35', False)])
+def test_clean_download_verifies_time_span_readback(tmp_path, monkeypatch, threshold, passes):
+    import survey_download
+    monkeypatch.setattr(survey_download, '_SCRIPT_DIR', str(tmp_path))
+    client = downloader()
+    client.get_question_detail = Mock(return_value=[])
+    actual_rules = [
+        {'and': [{'name': 'TIME_SPAN', 'op': 'LT', 'values': [threshold]}]},
+        {'and': [{'name': 'ALL_ANSWER', 'op': 'EQ', 'values': []}]},
+    ]
+    client.get_clean_conditions.side_effect = [
+        {'resultCode': 100, 'data': {'enabled': 0, 'conditions': []}},
+        {'resultCode': 100, 'data': {'enabled': 1, 'conditions': actual_rules}},
+    ]
+    client.set_clean_conditions = Mock(return_value={'resultCode': 100})
+    client.trigger_export.return_value = {'resultCode': 100}
+    client.wait_for_export = Mock(return_value={'status': 'success'})
+    path = tmp_path / 'answers.csv'
+    path.write_text('answer\n1\n', encoding='utf-8')
+    client.download_file = Mock(return_value=str(path))
+
+    result = client.run(survey_id=1, clean=True, output_dir=str(tmp_path),
+                        export_type='quantified', download_stat=False)
+
+    client.set_clean_conditions.assert_called_once_with(1, [
+        {'and': [{'name': 'TIME_SPAN', 'op': 'LT', 'values': [30]}]},
+        {'and': [{'name': 'ALL_ANSWER', 'op': 'EQ', 'values': []}]},
+    ], enabled=1)
+    if passes:
+        assert result['status'] == 'success'
+        assert result['cleaning']['conditions'] == actual_rules
+        assert result['files']['quantified_data'] == str(path)
+    else:
+        assert result['status'] == 'error'
+        client.trigger_export.assert_not_called()
