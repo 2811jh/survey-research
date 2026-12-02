@@ -168,6 +168,70 @@ def _safe_name(name, max_len=20):
     return name[:max_len]
 
 
+def _desktop_directory():
+    if os.name == 'nt':
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                               r'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders') as key:
+                return winreg.ExpandEnvironmentStrings(winreg.QueryValueEx(key, 'Desktop')[0])
+        except OSError:
+            pass
+    return os.path.join(os.path.expanduser('~'), 'Desktop')
+
+
+def _describe_clean_rules(conditions, questions=()):
+    question_map = {str(q.get('id')): q for q in questions}
+    operators = {'LT': '小于', 'LE': '小于等于', 'GT': '大于', 'GE': '大于等于', 'EQ': '等于', 'NE': '不等于'}
+    rules = []
+    for condition in conditions:
+        clauses = condition.get('and') if isinstance(condition, dict) else None
+        if not isinstance(clauses, list) or not clauses or not all(isinstance(c, dict) for c in clauses):
+            rules.append(f'未识别规则：{json.dumps(condition, ensure_ascii=False)}')
+            continue
+        parts = []
+        for clause in clauses:
+            name, op, values = clause.get('name'), clause.get('op'), clause.get('values')
+            relation = operators.get(op, str(op))
+            if name == 'ALL_ANSWER' and op == 'EQ' and not values:
+                parts.append('所有选择题选同一选项')
+            elif name == 'TIME_SPAN' and isinstance(values, list) and len(values) == 1:
+                parts.append(f'答题时间{relation} {values[0]} 秒')
+            else:
+                question = question_map.get(str(name), {})
+                title = _strip_html(question.get('title')) or f'字段 {name}'
+                options = {str(o.get('id')): _strip_html(o.get('title') or o.get('content'))
+                           for o in question.get('options') or []}
+                labels = [options.get(str(v)) or str(v) for v in values] if isinstance(values, list) else [str(values)]
+                parts.append(f'{title} {relation} {"、".join(labels)}')
+        rules.append(' 且 '.join(parts))
+    return rules
+
+
+def _cleaning_summary(response, questions=()):
+    data = response.get('data') if isinstance(response, dict) and response.get('resultCode') == 100 else None
+    if not isinstance(data, dict) or data.get('enabled') not in (0, 1) or not isinstance(data.get('conditions'), list):
+        return {'status': 'unknown', 'enabled': None, 'conditions': None, 'rules': [],
+                'recommendation': '未能核实清洗口径，建议在问卷系统确认后再用于正式分析。'}
+    conditions = data['conditions']
+    enabled = bool(data['enabled'])
+    if not conditions:
+        status, advice = 'none', '未配置规则。本次不新增清洗；如需筛除无效答卷，可先预览候选规则。'
+    elif enabled:
+        status, advice = 'active', '沿用已启用规则；跨期比较前建议核对各期清洗口径。'
+    else:
+        status, advice = 'disabled', '规则已保存但未启用，本次不启用；如需清洗，请先核对规则。'
+    return {'status': status, 'enabled': enabled, 'conditions': conditions,
+            'rules': _describe_clean_rules(conditions, questions), 'recommendation': advice}
+
+
+def _read_cleaning(client, survey_id, questions=()):
+    try:
+        return _cleaning_summary(client.get_clean_conditions(survey_id), questions)
+    except (requests.RequestException, ValueError):
+        return _cleaning_summary(None)
+
+
 def _detect_encoding(filepath, sample_size=8192):
     """检测 CSV 文件编码"""
     with open(filepath, 'rb') as f:
@@ -1031,8 +1095,18 @@ class SurveyDownloader:
 
         # 3. 如果是预览模式，返回规则不提交
         if dry_run:
+            current = _read_cleaning(self, survey_id, questions)
+            previous = current['conditions']
+            changes = None if previous is None else {
+                'added': [rule for rule in conditions if rule not in previous],
+                'removed': [rule for rule in previous if rule not in conditions],
+                'added_rules': _describe_clean_rules([rule for rule in conditions if rule not in previous], questions),
+                'removed_rules': _describe_clean_rules([rule for rule in previous if rule not in conditions], questions),
+            }
             return {
                 "status": "preview",
+                "current_cleaning": current,
+                "rule_changes": changes,
                 "message": f"预览：将应用 {len(conditions)} 条清洗规则（未提交）",
                 "survey_id": survey_id,
                 "total_conditions": len(conditions),
@@ -1043,21 +1117,34 @@ class SurveyDownloader:
 
         from clean_snapshot import snapshot
         backup_dir = os.path.join(_SCRIPT_DIR, '.clean_snapshots')
-        os.makedirs(backup_dir, exist_ok=True)
-        backup_path = os.path.join(backup_dir, f'{self.platform}_{survey_id}_{datetime.now().strftime("%Y%m%d%H%M%S%f")}.json')
-        snapshot(self, survey_id, backup_path)
-        resp = self.set_clean_conditions(survey_id, conditions, enabled=1)
-        if resp.get("resultCode") != 100:
+        backup_path = os.path.join(backup_dir, f'{self.platform}_{survey_id}_{datetime.now():%Y%m%d%H%M%S%f}.json')
+        try:
+            os.makedirs(backup_dir, exist_ok=True)
+            snapshot(self, survey_id, backup_path)
+        except (OSError, ValueError, AttributeError, TypeError) as exc:
+            return {'status': 'error', 'message': f'清洗配置备份失败，未提交：{type(exc).__name__}'}
+        try:
+            resp = self.set_clean_conditions(survey_id, conditions, enabled=1)
+        except (requests.RequestException, ValueError):
+            return {'status': 'error', 'message': '提交结果无法确认，请检查系统配置，不要重复提交', 'backup': backup_path}
+        if not isinstance(resp, dict) or resp.get("resultCode") != 100:
             return {
                 "status": "error",
-                "message": f"Failed to set conditions: {resp.get('resultDesc', 'Unknown')}",
+                "message": f"设置清洗规则失败：{resp.get('resultDesc', '未知错误') if isinstance(resp, dict) else '无效响应'}",
+                "backup": backup_path,
                 "rules_applied": result["rules_applied"],
                 "rules_skipped": result["rules_skipped"],
             }
 
+        actual = _read_cleaning(self, survey_id, questions)
+        if not actual['enabled'] or actual['conditions'] != conditions:
+            return {'status': 'error', 'message': '清洗提交后回读不一致或无法核实，已停止；请检查系统配置，不要重复提交',
+                    'backup': backup_path, 'cleaning': actual}
         return {
             "status": "success",
-            "message": f"已成功配置 {len(conditions)} 条清洗规则",
+            "backup": backup_path,
+            "cleaning": actual,
+            "message": f"已配置并核验 {len(conditions)} 条清洗规则",
             "survey_id": survey_id,
             "total_conditions": len(conditions),
             "rules_applied": result["rules_applied"],
@@ -1529,8 +1616,15 @@ class SurveyDownloader:
             types_to_export.append((1, "quantified"))
 
         # 5.5 skip-existing: 检查输出目录中是否已有同问卷同类型的数据文件
+        output_warning = None
         if not output_dir:
-            output_dir = os.getcwd()
+            desktop = _desktop_directory()
+            if os.path.isdir(desktop):
+                output_dir = os.path.join(desktop, f'{_safe_name(target_name) or "survey"}_{target_id}')
+            else:
+                output_dir = os.getcwd()
+                output_warning = '未找到桌面，已使用当前工作目录。'
+        output_dir = os.path.abspath(output_dir)
         os.makedirs(output_dir, exist_ok=True)
 
         # 写入「进行中」状态，供调用方在终端超时截断时读取判断进度
@@ -1542,15 +1636,21 @@ class SurveyDownloader:
         })
 
         from download_manifest import fingerprint, record_download, reusable
-        try:
-            cleaning_state = self.get_clean_conditions(target_id)
-        except (requests.RequestException, ValueError):
-            cleaning_state = None
+        cleaning = (clean_result or {}).get('cleaning') or _read_cleaning(self, target_id)
+        if not clean and any('字段 ' in rule for rule in cleaning['rules']):
+            try:
+                detail = self.get_question_detail(target_id) or []
+            except (requests.RequestException, ValueError):
+                detail = []
+            cleaning['rules'] = _describe_clean_rules(cleaning['conditions'], detail)
+        delivery = {'output_dir': output_dir, 'cleaning': cleaning}
+        if output_warning:
+            delivery['output_warning'] = output_warning
         cache_context = None
-        if isinstance(cleaning_state, dict) and cleaning_state.get('resultCode') == 100 and isinstance(cleaning_state.get('data'), dict):
+        if cleaning['status'] != 'unknown':
             cache_context = {'platform': self.platform, 'survey_id': target_id,
                              'begin': begin_ts, 'end': end_ts,
-                             'cleaning': fingerprint(cleaning_state.get('data')),
+                             'cleaning': fingerprint({'enabled': cleaning['enabled'], 'conditions': cleaning['conditions']}),
                              'responses': survey_responses,
                              'questions': fingerprint(questions)}
         files = {}
@@ -1586,11 +1686,14 @@ class SurveyDownloader:
                     target_id, output_dir, begin_ts, end_ts, survey_name=target_name
                 )
                 files["stat_data"] = os.path.abspath(stat_path) if stat_path else None
+            missing = [key for key, path in files.items() if not path]
             result = {
-                "status": "success",
+                "status": "partial_success" if missing else "success",
                 "survey_name": target_name,
                 "survey_id": target_id,
                 "files": files,
+                "missing_files": missing,
+                **delivery,
                 "skipped": True,
             }
             if clean_result:
@@ -1603,10 +1706,13 @@ class SurveyDownloader:
             _log(f"Triggering {dt_name} data export (dataType={dt})...")
             result = self.trigger_export(target_id, dt, begin_ts, end_ts, questions)
             if result.get("resultCode") != 100:
-                return {
+                result = {
                     "status": "error",
                     "message": f"Failed to trigger {dt_name} export: {result.get('resultDesc', 'Unknown')}",
+                    **delivery,
                 }
+                _write_status(output_dir, result)
+                return result
             _log(f"{dt_name} export triggered successfully")
 
         # 7. 等待导出完成
@@ -1614,6 +1720,7 @@ class SurveyDownloader:
         _log("Waiting for export to complete...")
         wait_result = self.wait_for_export(target_id, target_type_set, timeout=export_timeout)
         if wait_result["status"] != "success":
+            wait_result.update(delivery)
             _write_status(output_dir, wait_result)
             return wait_result
 
@@ -1641,11 +1748,15 @@ class SurveyDownloader:
             if not stat_path:
                 _log("WARNING: Failed to download stat report (non-fatal, raw data still available)")
 
+        missing = [key for key, path in files.items() if not path]
+        data_available = any(path for key, path in files.items() if key != 'stat_data')
         result = {
-            "status": "success",
+            "status": "error" if not data_available else "partial_success" if missing else "success",
             "survey_name": target_name,
             "survey_id": target_id,
             "files": files,
+            "missing_files": missing,
+            **delivery,
         }
         if clean_result:
             result["clean"] = clean_result
@@ -1703,7 +1814,7 @@ def main():
     )
     dl_p.add_argument("--start", help="起始日期 (YYYY-MM-DD)")
     dl_p.add_argument("--end", help="结束日期 (YYYY-MM-DD)")
-    dl_p.add_argument("--output_dir", help="输出目录（默认当前目录）")
+    dl_p.add_argument("--output_dir", help="输出目录（默认桌面下的问卷目录）")
     dl_p.add_argument("--select", type=int, help="多个匹配时的选择序号（从 0 开始）")
     dl_p.add_argument("--clean", action="store_true", help="下载前自动配置清洗条件")
     dl_p.add_argument("--skip-existing", action="store_true",

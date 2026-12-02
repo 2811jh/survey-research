@@ -14,7 +14,7 @@ def downloader():
     client.get_question_list = Mock(return_value=[])
     client.get_create_time = Mock(return_value=None)
     client.platform = 'cn'
-    client.get_clean_conditions = Mock(return_value={'resultCode': 100, 'data': {}})
+    client.get_clean_conditions = Mock(return_value={'resultCode': 100, 'data': {'enabled': 0, 'conditions': []}})
     client.trigger_export = Mock(return_value={'status': 'error', 'message': 'stop after capture'})
     return client
 
@@ -87,3 +87,60 @@ def test_run_reuses_only_matching_download(tmp_path):
     client.get_clean_conditions.return_value = {'resultCode': 100, 'data': {'enabled': 1}}
     client.run(**args)
     assert client.trigger_export.called
+
+
+def test_default_desktop_download_reports_disabled_rules_without_writing(tmp_path, monkeypatch):
+    import survey_download
+    client = downloader()
+    desktop = tmp_path / 'Desktop'
+    desktop.mkdir()
+    monkeypatch.setattr(survey_download, '_desktop_directory', lambda: str(desktop), raising=False)
+    rules = [{'and': [{'name': 'TIME_SPAN', 'op': 'LT', 'values': [30]}]}]
+    client.get_clean_conditions.return_value = {'resultCode': 100, 'data': {'enabled': 0, 'conditions': rules}}
+    client.set_clean_conditions = Mock()
+    client.auto_clean = Mock()
+    client.trigger_export.return_value = {'resultCode': 100}
+    client.wait_for_export = Mock(return_value={'status': 'success'})
+
+    def download(survey_id, data_type, output_dir, *args, **kwargs):
+        path = Path(output_dir) / 'data.csv'
+        path.write_text('a\n1\n', encoding='utf-8')
+        return str(path)
+
+    client.download_file = Mock(side_effect=download)
+    result = client.run(survey_id=1, export_type='quantified', download_stat=False)
+    assert result['output_dir'] == str(desktop / 'test_1')
+    assert Path(result['files']['quantified_data']).is_file()
+    assert result['cleaning']['status'] == 'disabled'
+    assert result['cleaning']['conditions'] == rules
+    assert '30' in result['cleaning']['rules'][0]
+    client.set_clean_conditions.assert_not_called()
+    client.auto_clean.assert_not_called()
+
+
+def test_clean_preview_compares_existing_rules_without_writing():
+    client = downloader()
+    client.get_question_detail = Mock(return_value=[])
+    prior = [{'and': [{'name': 'TIME_SPAN', 'op': 'LT', 'values': [20]}]}]
+    client.get_clean_conditions.return_value = {'resultCode': 100, 'data': {'enabled': 1, 'conditions': prior}}
+    client.set_clean_conditions = Mock()
+    result = client.auto_clean(1, dry_run=True)
+    assert result['current_cleaning']['conditions'] == prior
+    assert result['rule_changes']['removed'] == prior
+    assert len(result['rule_changes']['added']) == 2
+    client.set_clean_conditions.assert_not_called()
+
+
+def test_readback_mismatch_stops_clean_download(tmp_path, monkeypatch):
+    import survey_download
+    monkeypatch.setattr(survey_download, '_SCRIPT_DIR', str(tmp_path))
+    client = downloader()
+    client.get_question_detail = Mock(return_value=[])
+    client.get_clean_conditions.return_value = {'resultCode': 100, 'data': {'enabled': 0, 'conditions': []}}
+    client.set_clean_conditions = Mock(return_value={'resultCode': 100})
+    result = client.run(survey_id=1, clean=True, output_dir=str(tmp_path))
+    assert result['status'] == 'error'
+    assert '回读' in result['clean']['message']
+    assert Path(result['clean']['backup']).is_file()
+    client.set_clean_conditions.assert_called_once()
+    client.trigger_export.assert_not_called()

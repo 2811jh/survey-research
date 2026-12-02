@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 def snapshot(client, survey_id, path):
     response = client.get_clean_conditions(survey_id)
-    data = response.get('data')
-    if response.get('resultCode') != 100 or not isinstance(data, dict) or 'enabled' not in data or 'conditions' not in data:
+    data = response.get('data') if isinstance(response, dict) and response.get('resultCode') == 100 else None
+    if not isinstance(data, dict) or data.get('enabled') not in (0, 1) or not isinstance(data.get('conditions'), list):
         raise ValueError('无法读取完整清洗配置，禁止继续修改')
     result = {'platform': client.platform, 'survey_id': survey_id, 'created_at': datetime.now(timezone.utc).isoformat(),
               'state': {'enabled': data['enabled'], 'conditions': data['conditions']}}
