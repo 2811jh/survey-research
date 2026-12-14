@@ -13,6 +13,7 @@
 | `07-excel-workflow.md` | 月度汇总 Excel | 优先路由 |
 | `08-md-report-workflow.md` | Markdown 报告生成 | 阶段 5 |
 | `09-compare-workflow.md` | 多份问卷跨期对比规划 | 尚未实现，不作为可执行入口 |
+| `10-html-report-workflow.md` | 显式生成 HTML 调研报告 | 阶段 5，仅明确指定 HTML 时 |
 
 固定关键词「月度汇总 Excel」优先读取 `07-excel-workflow.md`；该分支不强制生成 Markdown 报告。
 
